@@ -19,7 +19,7 @@ html {
 :focus-visible {
   outline: 1.5px solid var(--accent-gold);
   outline-offset: 2px;
-  box-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-gold) 35%, transparent);
 }
 
 /* Hermes CLI Precision Scrollbar */
@@ -43,7 +43,7 @@ html {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-gold);
   border-color: #ffffff;
-  box-shadow: 0 0 10px rgba(255, 215, 0, 0.45);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent-gold) 45%, transparent);
 }
 
 ::-webkit-scrollbar-thumb:active {
@@ -234,6 +234,7 @@ main.site-main {
 
 /* Site Navigation Header */
 .site-header {
+  position: relative;
   background: var(--bg-header);
   border: 1.5px solid var(--border-color);
   border-radius: 8px;
@@ -543,11 +544,6 @@ main.site-main {
   box-shadow: var(--shadow-panel);
 }
 
-.card:hover {
-  border-color: var(--border-hover);
-  box-shadow: var(--shadow-panel), 0 0 14px rgba(0, 0, 0, 0.4);
-}
-
 .card-title {
   color: var(--accent-gold);
   font-size: 11.5px;
@@ -574,12 +570,18 @@ main.site-main {
   width: 100%;
 }
 
+.avatar-frame-wrap {
+  position: relative;
+  width: min(100%, 320px);
+  margin-inline: auto;
+  overflow: visible;
+}
+
 .avatar-badge-container {
   position: relative;
   /* always square: on tablets the sidebar is full width, a 290px-high strip cropped the face */
-  width: min(100%, 320px);
+  width: 100%;
   aspect-ratio: 1 / 1;
-  margin-inline: auto;
   border-radius: 8px;
   border: 1.5px solid var(--border-color);
   overflow: hidden;
@@ -646,7 +648,8 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   }
 
   .avatar-badge-container[data-fx]:hover::after {
-    opacity: 0;
+    opacity: 0 !important;
+    animation: none !important;
   }
 }
 
@@ -662,16 +665,8 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
 }
 
 .avatar-badge-container[data-fx]:focus-visible::after {
-  opacity: 0;
-}
-
-.avatar-fx.fx-intro {
-  animation: avatar-fog-in 4s cubic-bezier(0.55, 0, 0.75, 0.4) 0.4s both;
-}
-
-@keyframes avatar-fog-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  opacity: 0 !important;
+  animation: none !important;
 }
 
 .avatar-badge-container[data-fx]::after {
@@ -687,7 +682,23 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   font-size: 10px;
   letter-spacing: 0.3px;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.avatar-badge-container[data-fx].fx-hint-peek::after {
+  animation: avatar-hint-peek 3.8s ease 0.4s both;
+}
+
+@keyframes avatar-hint-peek {
+  0% { opacity: 0; transform: translateY(3px); }
+  12%, 78% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(2px); }
+}
+
+html.fx-reduced .avatar-badge-container[data-fx]::after {
+  opacity: 0 !important;
+  animation: none !important;
 }
 
 .avatar-badge-container[data-fx='pixel']::after { content: '> ' attr(data-hint-pixel); }
@@ -702,7 +713,8 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
 }
 
 .avatar-badge-container.is-revealed::after {
-  opacity: 0;
+  opacity: 0 !important;
+  animation: none !important;
 }
 
 .identity-titles {
@@ -831,9 +843,9 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
 
 .toolset-row {
   display: grid;
-  grid-template-columns: 125px 1fr;
+  grid-template-columns: 168px minmax(0, 1fr);
   align-items: baseline;
-  gap: 0.5rem;
+  gap: 0.65rem;
 }
 
 @media (max-width: 600px) {
@@ -847,6 +859,7 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   font-size: 11px;
   font-weight: 700;
   text-transform: lowercase;
+  overflow-wrap: anywhere;
 }
 
 .tags-wrap {
@@ -863,6 +876,90 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
   white-space: nowrap;
+}
+
+.tag[data-tag] {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.tag[data-tag]:hover,
+.tag[data-tag]:focus-visible {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+}
+
+.tag.is-filter-active {
+  background: var(--accent-gold) !important;
+  border-color: var(--accent-gold) !important;
+  color: var(--btn-active-text) !important;
+  font-weight: 700;
+}
+
+.stack-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  background: var(--bg-base);
+  border: 1px solid var(--accent-gold);
+  border-radius: 6px;
+  padding: 0.45rem 0.75rem;
+  font-size: 11.5px;
+}
+
+.stack-filter-bar[hidden] {
+  display: none;
+}
+
+.stack-filter-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--text-main);
+}
+
+.stack-filter-count {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.job-collapsible.is-filter-match {
+  border-color: var(--accent-gold);
+  border-left-color: var(--accent-gold);
+}
+
+.job-collapsible.is-filter-dimmed {
+  opacity: 0.35;
+}
+
+.kfolio-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: var(--bg-header);
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 6px;
+  box-shadow: var(--shadow-panel);
+  z-index: 999999;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+.kfolio-toast.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* Fluent 2 Acrylic & Colored Badges */
@@ -979,7 +1076,7 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   position: relative;
 }
 
-.job-collapsible:hover {
+.job-collapsible:has(> .job-summary-header:hover) {
   border-color: var(--border-hover);
   border-left-color: var(--accent-gold);
 }
@@ -1006,7 +1103,7 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   z-index: 2;
 }
 
-.job-collapsible:hover::before {
+.job-collapsible:has(> .job-summary-header:hover)::before {
   background-color: var(--accent-gold);
   border-color: #ffffff;
   box-shadow: 0 0 0 2.5px var(--bg-base), 0 0 10px var(--accent-amber);
@@ -1019,7 +1116,7 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   box-shadow: 0 0 0 2.5px var(--bg-base), 0 0 8px var(--accent-amber);
 }
 
-.job-collapsible[open]:hover::before {
+.job-collapsible[open]:has(> .job-summary-header:hover)::before {
   background-color: var(--accent-gold);
   border-color: #ffffff;
   box-shadow: 0 0 0 2.5px var(--bg-base), 0 0 12px var(--accent-gold);
@@ -1055,7 +1152,7 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   flex-shrink: 0;
 }
 
-.job-collapsible:hover .job-chevron-btn {
+.job-summary-header:hover .job-chevron-btn {
   background: var(--accent-gold);
   color: var(--btn-active-text);
   border-color: var(--accent-gold);
@@ -1111,11 +1208,6 @@ html.fx-no-avatar .avatar-badge-container[data-fx] {
   border-radius: 6px;
   padding: 0.75rem 0.9rem;
   font-size: 11.5px;
-  transition: border-color 0.2s ease, background 0.2s ease;
-}
-
-.joke-box:hover {
-  border-color: var(--accent-gold);
 }
 
 .joke-question {
@@ -1366,13 +1458,7 @@ html.mode-full-reading .toolset-expand-btn {
   height: 28px;
   box-sizing: border-box;
   flex-shrink: 0;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   user-select: none;
-}
-
-.ua-tryzub-tile:hover {
-  border-color: var(--accent-gold);
-  box-shadow: 0 0 10px rgba(255, 215, 0, 0.25);
 }
 
 .ua-badge {
@@ -1734,19 +1820,31 @@ html.mode-full-reading .toolset-expand-btn {
    PERFECT A4 PRINT / PDF EXPORT STYLESHEET
    ========================================================================== */
 @media print {
-  main.site-main {
-    background: none !important;
-    border: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
+  /* Force clean light palette regardless of active web theme */
+  :root,
+  :root[data-theme] {
+    --bg-base: #ffffff !important;
+    --bg-panel: #ffffff !important;
+    --bg-header: #ffffff !important;
+    --bg-subtle: #f8fafc !important;
+    --border-color: #cbd5e1 !important;
+    --border-subtle: #e2e8f0 !important;
+    --border-hover: #94a3b8 !important;
+    --accent-gold: #1e3a8a !important;
+    --accent-amber: #1e40af !important;
+    --accent-dim: #334155 !important;
+    --btn-active-text: #ffffff !important;
+    --text-main: #111827 !important;
+    --text-muted: #475569 !important;
+    --text-white: #0f172a !important;
+    --status-ok: #15803d !important;
+    --ua-blue: #1e40af !important;
+    --tag-bg: #f1f5f9 !important;
+    --tag-border: #cbd5e1 !important;
+    --shadow-panel: none !important;
   }
 
-  .avatar-badge-container::after {
-    display: none !important;
-  }
-
-  /* Real page margins on every page to prevent clipping and content sticking to physical edges */
+  /* Real page margins on every page */
   @page {
     size: A4 portrait;
     margin: 10mm 12mm;
@@ -1755,30 +1853,33 @@ html.mode-full-reading .toolset-expand-btn {
   html, body {
     background: #ffffff !important;
     color: #111827 !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
-    font-size: 8.5pt !important;
-    line-height: 1.35 !important;
+    font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+    font-size: 8.4pt !important;
+    line-height: 1.32 !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
     box-sizing: border-box !important;
     overflow: visible !important;
-    overflow-x: visible !important;
-    overflow-y: visible !important;
     height: auto !important;
     min-height: auto !important;
   }
 
-  /* Hide Web Chrome, Interactive Elements, and Badges */
+  /* Hide Web Chrome, Interactive Elements, Canvas & Decorative Badges */
+  canvas,
   .site-header,
   .site-footer,
   .snow-container,
   .modal-overlay,
+  #modal-print-wizard,
+  #modal-cmdk,
+  .stack-filter-bar,
   .ua-row,
   .ua-badge,
   .ua-tryzub-tile,
   .recent-blog-card,
   .avatar-fx,
+  .avatar-badge-container::after,
   #recent-posts-section,
   .btn-pill,
   .cursor-blink,
@@ -1792,16 +1893,34 @@ html.mode-full-reading .toolset-expand-btn {
   .joke-spoiler-toggle,
   .screen-only-joke,
   .job-details-divider,
-  .back-to-top-btn {
+  .back-to-top-btn,
+  .page-loading-bar,
+  .reading-progress-bar,
+  .nav-loading-pill,
+  .print-hide-meta {
     display: none !important;
   }
 
-  /* Force full expansion of all collapsible content in print */
+  /* Force full expansion of collapsible content in print */
   .job-collapsible,
-  .job-details-body,
-  .toolsets-extra-collapse,
-  .joke-punchline,
+  .job-details-body {
+    display: block !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .toolsets-extra-collapse {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.3rem !important;
+  }
+
+  /* Show lightbulb punchline ONLY when humor is included */
   .print-only-joke {
+    display: none !important;
+  }
+
+  body:not(.no-print-humor) .print-only-joke {
     display: block !important;
   }
 
@@ -1812,12 +1931,12 @@ html.mode-full-reading .toolset-expand-btn {
     height: auto !important;
   }
 
-  .toolsets-extra-collapse {
-    display: flex !important;
-  }
-
   .job-collapsible {
-    padding-right: 0 !important;
+    padding: 0 0 0 8px !important;
+    background: transparent !important;
+    border: none !important;
+    border-left: 1.5px solid #cbd5e1 !important;
+    border-radius: 0 !important;
   }
 
   /* Strip all shadows, glows, and filters in print mode */
@@ -1828,173 +1947,231 @@ html.mode-full-reading .toolset-expand-btn {
     text-shadow: none !important;
     filter: none !important;
     backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
+  main.site-main,
   .terminal-window,
   .terminal-content,
-  .site-wrapper,
-  .site-main {
+  .site-wrapper {
     border: none !important;
-    box-shadow: none !important;
     background: transparent !important;
     padding: 0 !important;
     margin: 0 !important;
     overflow: visible !important;
     height: auto !important;
-  }
-
-  .site-wrapper {
     max-width: 100% !important;
-    padding: 0 !important;
-    margin: 0 !important;
     gap: 0 !important;
   }
 
-  /* Section toggles controlled via Settings Modal */
-  body.no-print-exp .experience-card {
+  /* Section toggles controlled via Print Wizard */
+  body.no-print-exp .experience-card,
+  body.no-print-stack .toolsets-card,
+  body.no-print-edu .edu-lang-card,
+  body.no-print-asp .aspirations-card,
+  body.no-print-bio .humor-bio-card,
+  body.no-print-photo .avatar-badge-container,
+  body.no-print-socials .print-social-extra,
+  body.no-print-humor .bio-fun-block {
     display: none !important;
   }
 
-  body.no-print-stack .toolsets-card {
+  /* Compact ATS mode */
+  body.print-compact {
+    font-size: 7.8pt !important;
+    line-height: 1.24 !important;
+  }
+
+  body.print-compact .avatar-badge-container,
+  body.print-compact .aspirations-card,
+  body.print-compact .humor-bio-card,
+  body.print-compact .job-summary {
     display: none !important;
   }
 
-  body.no-print-edu .edu-lang-card {
+  body.print-compact .bento-grid {
+    gap: 5px 12px !important;
+  }
+
+  body.print-compact .card {
+    margin-bottom: 4px !important;
+  }
+
+  body.print-compact .job-duties li {
+    font-size: 7.5pt !important;
+    line-height: 1.22 !important;
+  }
+
+  /* Prevent non-CV page printing */
+  body.page-non-cv main {
     display: none !important;
   }
 
-  body.no-print-asp .aspirations-card {
-    display: none !important;
-  }
-
-  body.no-print-bio .humor-bio-card {
-    display: none !important;
-  }
-
-  /* Prevent blog printing */
-  body.page-blog main {
-    display: none !important;
-  }
-
-  body.page-blog::after {
-    content: "Blog export is disabled. Print is supported only for the official CV page.";
+  body.page-non-cv::after {
+    content: attr(data-msg-print-blocked);
     display: block !important;
     padding: 3rem;
-    font-size: 14pt;
+    font-size: 13pt;
     font-weight: 700;
     color: #dc2626;
     text-align: center;
   }
 
-  /* Two Column Clean Flex Layout for Print */
+  /* Classic Full-Width A4 Flow with Top Header Strip */
   .bento-grid {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: flex-start !important;
-    gap: 16px !important;
+    display: grid !important;
+    grid-template-columns: 1.35fr 1fr !important;
+    gap: 6px 16px !important;
     width: 100% !important;
-    overflow: visible !important;
-    height: auto !important;
+    align-items: start !important;
   }
 
-  .col-sidebar {
-    width: 205px !important;
-    flex-shrink: 0 !important;
-    gap: 8px !important;
-    break-inside: auto !important;
-    page-break-inside: auto !important;
-    overflow: visible !important;
-  }
-
+  .col-sidebar,
   .col-main {
-    flex: 1 !important;
-    gap: 8px !important;
-    break-inside: auto !important;
-    page-break-inside: auto !important;
-    overflow: visible !important;
+    display: contents !important;
   }
+
+  .identity-card {
+    grid-column: 1 !important;
+    order: 1 !important;
+    padding-bottom: 6px !important;
+    border-bottom: 1.5px solid #0f172a !important;
+  }
+
+  .contacts-card {
+    grid-column: 2 !important;
+    order: 2 !important;
+    padding-bottom: 6px !important;
+    border-bottom: 1.5px solid #0f172a !important;
+  }
+
+  .contacts-card .card-title {
+    display: none !important;
+  }
+
+  .experience-card,
+  .toolsets-card,
+  .edu-lang-card,
+  .aspirations-card,
+  .humor-bio-card {
+    grid-column: 1 / -1 !important;
+  }
+
+  .toolsets-card { order: 3 !important; }
+  .edu-lang-card { order: 4 !important; }
+  .aspirations-card { order: 5 !important; }
+  .experience-card { order: 6 !important; }
+  .humor-bio-card { order: 7 !important; }
 
   .card {
     background: #ffffff !important;
     border: none !important;
-    box-shadow: none !important;
+    border-radius: 0 !important;
     padding: 0 !important;
-    margin-bottom: 8px !important;
-  }
-
-  .joke-box {
-    background: #f8fafc !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 4px !important;
-    padding: 5px 8px !important;
-    margin-bottom: 8px !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .joke-question {
-    color: #0f172a !important;
-    font-size: 8.5pt !important;
-    font-weight: 700 !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 4px !important;
-  }
-
-  .joke-punchline {
-    display: block !important;
-    background: transparent !important;
-    border-left: 2px solid #2563eb !important;
-    color: #1e3a8a !important;
-    padding: 3px 6px !important;
-    font-size: 8pt !important;
-    font-weight: 600 !important;
-    margin-top: 3px !important;
-    line-height: 1.3 !important;
-  }
-
-  .toolsets-extra-collapse {
-    display: flex !important;
-  }
-
-  .toolset-expand-btn,
-  .joke-spoiler-toggle {
-    display: none !important;
-  }
-
-  .job-details-body {
-    display: block !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  /* Allow containers to paginate gracefully */
-  .experience-card,
-  .toolsets-card,
-  .aspirations-card,
-  .timeline {
+    margin-bottom: 6px !important;
+    gap: 0.35rem !important;
     break-inside: auto !important;
     page-break-inside: auto !important;
   }
 
-  /* Keep discrete atomic units intact */
-  .job-item,
-  .toolset-row,
+  /* Compact Identity Header Strip (Avatar beside Name/Title) */
+  .print-identity-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    text-align: left !important;
+    gap: 10px !important;
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 2px !important;
+  }
+
+  .avatar-frame-wrap {
+    width: auto !important;
+    margin: 0 !important;
+  }
+
+  .avatar-badge-container {
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    max-height: 64px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 6px !important;
+    margin: 0 !important;
+    aspect-ratio: 1 / 1 !important;
+  }
+
+  .avatar-img {
+    border-radius: 5px !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center 15% !important;
+  }
+
+  .identity-titles {
+    align-items: flex-start !important;
+    text-align: left !important;
+    gap: 2px !important;
+  }
+
+  .identity-titles h1 {
+    color: #0f172a !important;
+    font-size: 14pt !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+    margin: 0 !important;
+  }
+
+  .identity-titles h2 {
+    color: #1e40af !important;
+    font-size: 9pt !important;
+    font-weight: 600 !important;
+    margin: 0 !important;
+  }
+
+  .motto-banner {
+    display: none !important;
+  }
+
+  .key-value-list {
+    font-size: 8pt !important;
+    gap: 1.5px !important;
+  }
+
+  .kv-row {
+    grid-template-columns: 62px 1fr !important;
+    gap: 4px !important;
+  }
+
+  .kv-key {
+    color: #475569 !important;
+    font-weight: 600 !important;
+  }
+
+  .kv-value {
+    color: #0f172a !important;
+  }
+
+  /* Pagination rules: allow cards & jobs to flow, keep only atomic lines intact */
+  .experience-card,
+  .toolsets-card,
+  .aspirations-card,
   .edu-lang-card,
   .humor-bio-card,
-  .contacts-card,
+  .timeline,
+  .job-item {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
   .identity-card,
-  .avatar-status-wrapper {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .job-header {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .job-duties li {
+  .contacts-card,
+  .job-header,
+  .job-duties li,
+  .toolset-row,
+  .joke-box {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
@@ -2005,100 +2182,29 @@ html.mode-full-reading .toolset-expand-btn {
     font-weight: 700 !important;
     border-bottom: 1.5px solid #0f172a !important;
     padding-bottom: 2px !important;
-    margin-bottom: 5px !important;
-  }
-
-  /* Print Header with Photo (Proportional, Sharp) */
-  .avatar-status-wrapper {
-    border-bottom: 1px solid #cbd5e1 !important;
-    padding-bottom: 6px !important;
-    margin-bottom: 6px !important;
-    gap: 8px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    text-align: center !important;
-  }
-
-  .avatar-badge-container {
-    width: 120px !important;
-    height: 120px !important;
-    max-height: 120px !important;
-    border: 1px solid #94a3b8 !important;
-    border-radius: 6px !important;
-    margin: 0 auto 4px auto !important;
-    aspect-ratio: 1 / 1 !important;
-  }
-
-  .avatar-img {
-    border-radius: 6px !important;
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-    object-position: center 15% !important;
-  }
-
-  .identity-titles h1 {
-    color: #0f172a !important;
-    font-size: 13pt !important;
-    font-weight: 800 !important;
-    line-height: 1.2 !important;
-    margin: 0 !important;
-  }
-
-  .identity-titles h2 {
-    color: #334155 !important;
-    font-size: 9pt !important;
-    font-weight: 600 !important;
-    margin: 2px 0 0 0 !important;
-  }
-
-  .motto-banner {
-    display: none !important;
-  }
-
-  .key-value-list {
-    font-size: 8pt !important;
-    gap: 2px !important;
-  }
-
-  .kv-row {
-    grid-template-columns: 60px 1fr !important;
-  }
-
-  .kv-key {
-    color: #64748b !important;
-    font-weight: 600 !important;
-  }
-
-  .kv-value {
-    color: #0f172a !important;
+    margin-bottom: 4px !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 
   /* Experience Section for Print */
   .timeline {
-    gap: 0.5rem !important;
-  }
-
-  .job-item {
-    border-left: 2px solid #cbd5e1 !important;
-    padding-left: 8px !important;
+    gap: 0.45rem !important;
   }
 
   .job-item::before,
   .job-collapsible::before {
     background-color: #0f172a !important;
     border: none !important;
-    box-shadow: none !important;
     width: 5px !important;
     height: 5px !important;
-    left: -3.5px !important;
+    left: -3.25px !important;
     top: 4px !important;
   }
 
   .job-title {
     color: #0f172a !important;
-    font-size: 9.5pt !important;
+    font-size: 9.2pt !important;
     font-weight: 700 !important;
   }
 
@@ -2108,14 +2214,14 @@ html.mode-full-reading .toolset-expand-btn {
   }
 
   .job-period {
-    color: #64748b !important;
+    color: #475569 !important;
     font-size: 8pt !important;
   }
 
   .job-summary {
     color: #334155 !important;
     font-size: 8pt !important;
-    margin: 2px 0 !important;
+    margin: 1.5px 0 !important;
   }
 
   .details-section-label {
@@ -2124,49 +2230,85 @@ html.mode-full-reading .toolset-expand-btn {
 
   .job-duties {
     margin-top: 2px !important;
-    gap: 2px !important;
+    gap: 1.5px !important;
   }
 
   .job-duties li {
     color: #1f2937 !important;
     font-size: 8pt !important;
-    padding-left: 0.6rem !important;
-    margin-bottom: 1px !important;
-    line-height: 1.3 !important;
+    padding-left: 0.65rem !important;
+    margin-bottom: 0 !important;
+    line-height: 1.28 !important;
   }
 
   .job-duties li::before {
-    color: #64748b !important;
+    color: #475569 !important;
   }
 
   /* Tags in Print */
   .tags-wrap {
-    gap: 2px !important;
+    gap: 2.5px !important;
     margin-top: 2px !important;
   }
 
   .tag {
     background: #f1f5f9 !important;
     border: 1px solid #cbd5e1 !important;
-    color: #1e293b !important;
+    color: #0f172a !important;
     font-size: 7pt !important;
-    padding: 1px 3px !important;
+    padding: 0.5px 4px !important;
     border-radius: 2px !important;
   }
 
   /* Toolset in Print */
   .toolset-grid {
-    gap: 0.35rem !important;
+    gap: 0.3rem !important;
   }
 
   .toolset-row {
-    grid-template-columns: 80px 1fr !important;
-    gap: 3px !important;
+    grid-template-columns: 145px minmax(0, 1fr) !important;
+    gap: 8px !important;
   }
 
   .toolset-label {
-    color: #475569 !important;
-    font-size: 7.5pt !important;
+    color: #334155 !important;
+    font-size: 7.8pt !important;
+  }
+
+  /* Education & Languages in full width */
+  .edu-lang-card .timeline {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .edu-lang-card .job-item {
+    border-left: 1.5px solid #cbd5e1 !important;
+    padding-left: 6px !important;
+  }
+
+  /* Humor Box in Print (when enabled) */
+  .joke-box {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 4px !important;
+    padding: 4px 8px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .joke-question {
+    color: #0f172a !important;
+    font-size: 8.2pt !important;
+    font-weight: 700 !important;
+  }
+
+  .joke-punchline {
+    background: transparent !important;
+    border-left: 2px solid #1e40af !important;
+    color: #1e3a8a !important;
+    padding: 2px 6px !important;
+    font-size: 7.8pt !important;
+    margin-top: 2px !important;
   }
 
   /* Links in Print */

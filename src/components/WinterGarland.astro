@@ -1,0 +1,262 @@
+---
+interface Props {
+  placement: 'header' | 'footer' | 'avatar';
+  count?: number;
+}
+
+const { placement, count = 20 } = Astro.props;
+
+// Natural catenary sag across 4 festoon arches for header/footer
+const arch = [0, 3, 6, 7, 6, 3];
+const bulbs = Array.from({ length: count }, (_, idx) => ({
+  color: idx % 4,
+  phase: idx % 4,
+  sag: arch[idx % arch.length],
+}));
+
+// Natural gravity-draped pixel garland around the top and upper sides of [0..320, 0..320].
+// Swags across the top (extending slightly above y=0) and drapes down both upper corners outside x=0 / x=320.
+const avatarWire =
+  '-8,136 -6,96 -4,56 -2,22 6,-4 32,-10 72,4 116,10 156,-4 ' +
+  '198,-10 242,4 286,9 316,-4 325,20 326,64 324,112 327,156';
+
+interface AvatarBulb {
+  x: number;
+  y: number;
+  c: number;
+  p: number;
+}
+
+// 16 gravity-hanging pixel bulbs positioned cleanly along the swags & side drapes
+const avatarBulbs: AvatarBulb[] = [
+  // Left side drape (outside x=0)
+  { x: -7, y: 122, c: 3, p: 2 },
+  { x: -5, y: 78, c: 1, p: 0 },
+  { x: -3, y: 36, c: 2, p: 3 },
+  // Top-left swag
+  { x: 10, y: -5, c: 0, p: 1 },
+  { x: 40, y: -7, c: 1, p: 2 },
+  { x: 76, y: 5, c: 2, p: 0 },
+  { x: 116, y: 10, c: 3, p: 3 },
+  // Top-right swag
+  { x: 156, y: -4, c: 0, p: 1 },
+  { x: 198, y: -9, c: 2, p: 2 },
+  { x: 240, y: 4, c: 1, p: 0 },
+  { x: 282, y: 8, c: 3, p: 3 },
+  { x: 314, y: -4, c: 0, p: 1 },
+  // Right side drape (outside x=320)
+  { x: 325, y: 28, c: 2, p: 2 },
+  { x: 326, y: 68, c: 1, p: 0 },
+  { x: 324, y: 110, c: 0, p: 3 },
+  { x: 327, y: 148, c: 3, p: 1 },
+];
+---
+
+{placement === 'avatar' ? (
+  <div class="winter-garland wg-avatar" aria-hidden="true">
+    <svg
+      class="wg-avatar-svg"
+      viewBox="-16 -16 352 352"
+      shape-rendering="crispEdges"
+      fill="none"
+    >
+      <!-- Natural draped cord -->
+      <polyline
+        points={avatarWire}
+        stroke="#0f253d"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+      />
+      <polyline
+        points={avatarWire}
+        stroke="#7dd3fc"
+        stroke-opacity="0.32"
+        stroke-width="1"
+        stroke-dasharray="4 6"
+      />
+
+      <!-- Gravity-aligned hanging pixel bulbs -->
+      {avatarBulbs.map((b) => (
+        <g class={`wg-svg-bulb wg-c${b.c} wg-phase-${b.p}`}>
+          <rect x={b.x - 1} y={b.y} width="2" height="3" fill="#1e293b" />
+          <rect x={b.x - 3} y={b.y + 3} width="6" height="7" class="wg-lamp-body" />
+          <rect x={b.x - 1} y={b.y + 4} width="2" height="2" fill="#ffffff" fill-opacity="0.7" />
+        </g>
+      ))}
+    </svg>
+  </div>
+) : (
+  <div class={`winter-garland wg-${placement}`} aria-hidden="true">
+    <svg
+      class="wg-bar-wire"
+      viewBox="0 0 1000 14"
+      preserveAspectRatio="none"
+      shape-rendering="crispEdges"
+    >
+      <path
+        d="M0,1 Q125,11 250,1 Q375,11 500,1 Q625,11 750,1 Q875,11 1000,1"
+        fill="none"
+        stroke="#0f253d"
+        stroke-width="2"
+      />
+      <path
+        d="M0,1 Q125,11 250,1 Q375,11 500,1 Q625,11 750,1 Q875,11 1000,1"
+        fill="none"
+        stroke="#7dd3fc"
+        stroke-opacity="0.35"
+        stroke-width="1"
+        stroke-dasharray="5 7"
+      />
+    </svg>
+    {bulbs.map((b) => (
+      <span class="wg-node" style={`transform: translateY(${b.sag}px);`}>
+        <span class="wg-socket"></span>
+        <span class={`wg-bulb wg-c${b.color} wg-phase-${b.phase}`}></span>
+      </span>
+    ))}
+  </div>
+)}
+
+<style is:global>
+  .winter-garland {
+    display: none;
+    position: absolute;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  :root[data-theme="seasonal-winter"] .winter-garland {
+    display: flex;
+  }
+
+  .wg-header {
+    left: 10px;
+    right: 10px;
+    bottom: -9px;
+    z-index: 4;
+  }
+
+  .wg-footer {
+    left: 10px;
+    right: 10px;
+    top: -1px;
+    z-index: 4;
+  }
+
+  .wg-bar-wire {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    width: 100%;
+    height: 14px;
+    overflow: visible;
+  }
+
+  /* Avatar drape: aligns 0..320 SVG coordinates with the 100% photo frame */
+  .wg-avatar {
+    inset: -5%;
+    width: 110%;
+    height: 110%;
+    z-index: 5;
+  }
+
+  .wg-avatar-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    display: block;
+  }
+
+  .wg-node {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .wg-socket {
+    width: 2px;
+    height: 2px;
+    background: #1e293b;
+  }
+
+  .wg-bulb {
+    width: 4px;
+    height: 5px;
+    border-radius: 1px;
+    image-rendering: pixelated;
+  }
+
+  /* Hermes Pixels 4-color festive palette */
+  .wg-bulb.wg-c0 {
+    background: #FFD700;
+    box-shadow: 0 0 6px rgba(255, 215, 0, 0.85);
+  }
+  .wg-bulb.wg-c1 {
+    background: #38bdf8;
+    box-shadow: 0 0 6px rgba(56, 189, 248, 0.85);
+  }
+  .wg-bulb.wg-c2 {
+    background: #f87171;
+    box-shadow: 0 0 6px rgba(248, 113, 113, 0.85);
+  }
+  .wg-bulb.wg-c3 {
+    background: #34d399;
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.85);
+  }
+
+  .wg-svg-bulb.wg-c0 .wg-lamp-body { fill: #FFD700; }
+  .wg-svg-bulb.wg-c1 .wg-lamp-body { fill: #38bdf8; }
+  .wg-svg-bulb.wg-c2 .wg-lamp-body { fill: #f87171; }
+  .wg-svg-bulb.wg-c3 .wg-lamp-body { fill: #34d399; }
+
+  .wg-svg-bulb.wg-c0 { filter: drop-shadow(0 0 4px rgba(255, 215, 0, 0.8)); }
+  .wg-svg-bulb.wg-c1 { filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.8)); }
+  .wg-svg-bulb.wg-c2 { filter: drop-shadow(0 0 4px rgba(248, 113, 113, 0.8)); }
+  .wg-svg-bulb.wg-c3 { filter: drop-shadow(0 0 4px rgba(52, 211, 153, 0.8)); }
+
+  /* Gentle asynchronous twinkle across 4 phases */
+  .wg-phase-0 { animation: wg-twinkle 1.9s steps(2, end) infinite 0s; }
+  .wg-phase-1 { animation: wg-twinkle 2.5s steps(2, end) infinite 0.7s; }
+  .wg-phase-2 { animation: wg-twinkle 2.9s steps(2, end) infinite 0.3s; }
+  .wg-phase-3 { animation: wg-twinkle 3.3s steps(2, end) infinite 1.2s; }
+
+  @keyframes wg-twinkle {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.32;
+    }
+  }
+
+  html.fx-reduced .wg-bulb,
+  html.fx-reduced .wg-svg-bulb {
+    animation: none !important;
+    opacity: 0.92;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wg-bulb,
+    .wg-svg-bulb {
+      animation: none !important;
+      opacity: 0.92;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .wg-header .wg-node:nth-child(even),
+    .wg-footer .wg-node:nth-child(even) {
+      display: none;
+    }
+  }
+
+  @media print {
+    .winter-garland {
+      display: none !important;
+    }
+  }
+</style>

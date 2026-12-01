@@ -37,6 +37,7 @@
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
     let animId = null;
+    let lastTime = 0;
     let isEnabled = localStorage.getItem('kfolio_bg_fx') !== 'false';
     let interact = localStorage.getItem('kfolio_bg_interact') !== 'false';
     const isReduced = () => document.documentElement.classList.contains('fx-reduced');
@@ -125,14 +126,15 @@
 
     // Ambient scene for non-winter themes: particles float in place (no falling),
     // twinkle by changing size, grow and link to the cursor when it comes close.
-    function drawAmbient(color, linkColor, radius) {
+    function drawAmbient(color, linkColor, radius, dt) {
       const still = isReduced();
+      const focusLerp = 1 - Math.pow(1 - 0.12, dt);
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         if (!still) {
-          p.x += p.dx;
-          p.y += p.dy;
-          p.phase += p.phaseSpeed;
+          p.x += p.dx * dt;
+          p.y += p.dy * dt;
+          p.phase += p.phaseSpeed * dt;
           if (p.x < -10) p.x = width + 10;
           if (p.x > width + 10) p.x = -10;
           if (p.y < -10) p.y = height + 10;
@@ -158,7 +160,7 @@
           }
         }
         // ease focus in and out, so dots "rack focus" instead of snapping
-        p.focus = still ? target : (p.focus || 0) + (target - (p.focus || 0)) * 0.12;
+        p.focus = still ? target : (p.focus || 0) + (target - (p.focus || 0)) * focusLerp;
 
         const twinkle = still ? 1 : 0.7 + 0.45 * Math.sin(p.phase);
         const r = p.size * twinkle * grow;
@@ -183,12 +185,17 @@
       }
     }
 
-    function draw() {
-      if (!isEnabled) {
-        ctx.clearRect(0, 0, width, height);
+    function draw(now) {
+      if (!isEnabled || document.hidden) {
+        if (!isEnabled) ctx.clearRect(0, 0, width, height);
         animId = null;
+        lastTime = 0;
         return;
       }
+
+      const ts = typeof now === 'number' ? now : performance.now();
+      const dt = lastTime ? Math.min(3, (ts - lastTime) / 16.6667) : 1;
+      lastTime = ts;
 
       ctx.clearRect(0, 0, width, height);
       const theme = document.documentElement.getAttribute('data-theme') || 'hermes-dark';
@@ -201,10 +208,10 @@
 
           // Natural swaying and falling
           if (!isReduced()) {
-            p.swayAngle += p.swaySpeed;
-            p.x += Math.sin(p.swayAngle) * p.swayRadius;
-            p.y += p.vy;
-            p.rotation += p.rotSpeed;
+            p.swayAngle += p.swaySpeed * dt;
+            p.x += Math.sin(p.swayAngle) * p.swayRadius * dt;
+            p.y += p.vy * dt;
+            p.rotation += p.rotSpeed * dt;
           }
 
           // Subtle wind deflection near mouse cursor (no weird trails)
@@ -213,7 +220,7 @@
             const dy = p.y - mouse.y;
             const dist = Math.sqrt(dx * dx + dy * dy);
             if (dist < 110 && dist > 0) {
-              const force = (1 - dist / 110) * 1.8;
+              const force = (1 - dist / 110) * 1.8 * dt;
               p.x += (dx / dist) * force;
               p.y += (dy / dist) * (force * 0.5);
             }
@@ -239,11 +246,11 @@
         }
         ctx.restore();
       } else if (theme === 'hermes-light') {
-        drawAmbient((a) => `rgba(71, 85, 105, ${a})`, (a) => `rgba(3, 105, 161, ${a})`, 120);
+        drawAmbient((a) => `rgba(71, 85, 105, ${a})`, (a) => `rgba(3, 105, 161, ${a})`, 120, dt);
       } else if (theme === 'fluent-dark') {
-        drawAmbient((a) => `rgba(96, 205, 255, ${a})`, (a) => `rgba(96, 205, 255, ${a})`, 130);
+        drawAmbient((a) => `rgba(96, 205, 255, ${a})`, (a) => `rgba(96, 205, 255, ${a})`, 130, dt);
       } else {
-        drawAmbient((a) => `rgba(255, 215, 0, ${a})`, (a) => `rgba(255, 215, 0, ${a})`, 120);
+        drawAmbient((a) => `rgba(255, 215, 0, ${a})`, (a) => `rgba(255, 215, 0, ${a})`, 120, dt);
       }
 
       // Reduced motion: the scene is static, so draw one frame and stop.
@@ -253,12 +260,26 @@
 
     function startLoop() {
       if (animId) cancelAnimationFrame(animId);
+      lastTime = 0;
       animId = requestAnimationFrame(draw);
     }
 
     function requestRedraw() {
-      if (!animId && isEnabled) animId = requestAnimationFrame(draw);
+      if (!animId && isEnabled && !document.hidden) {
+        lastTime = 0;
+        animId = requestAnimationFrame(draw);
+      }
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (animId) cancelAnimationFrame(animId);
+        animId = null;
+        lastTime = 0;
+      } else if (isEnabled) {
+        startLoop();
+      }
+    });
 
     new MutationObserver(requestRedraw).observe(document.documentElement, {
       attributes: true,

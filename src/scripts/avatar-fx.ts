@@ -11,6 +11,7 @@ type Mode = 'pixel' | 'halftone' | 'frost';
 
 const PITCH = 7; // CSS px per mosaic cell (small avatars use a finer grid)
 const INTRO_MS = 900;
+const FROST_INTRO_MS = 2600;
 const BRUSH = 30; // CSS px wipe radius
 const REFOG_DELAY_MS = 2500; // the glass stays clear for a moment after the last wipe
 const REFOG_MS = 8000; // then the whole wiped area fogs up again as one, eased in and out
@@ -87,6 +88,7 @@ class AvatarFx {
   private refog = 0;
   private last: { x: number; y: number } | null = null;
   private lastWipe = 0;
+  private introDone = true;
   private resizeObs: ResizeObserver;
   private readonly locked: boolean;
   private themeObs: MutationObserver;
@@ -145,8 +147,12 @@ class AvatarFx {
     this.setup();
     this.mode = modeFor(document.documentElement.getAttribute('data-theme') || 'hermes-dark', this.locked);
     this.box.dataset.fx = this.mode;
-    this.box.classList.remove('is-revealed');
+    this.box.classList.remove('is-revealed', 'fx-hint-peek');
     this.canvas.classList.remove('fx-intro');
+    if (!this.locked && !reducedMotion()) {
+      void this.box.offsetWidth;
+      this.box.classList.add('fx-hint-peek');
+    }
 
     if (this.mode === 'frost') {
       this.fog = this.buildFog();
@@ -154,13 +160,29 @@ class AvatarFx {
       this.mask.width = this.canvas.width;
       this.mask.height = this.canvas.height;
       this.refog = 0;
+      if (intro && !reducedMotion()) {
+        this.introDone = false;
+        const start = performance.now();
+        const stepFrost = (now: number) => {
+          const t = Math.min(1, (now - start) / FROST_INTRO_MS);
+          const p = easeOut(t);
+          this.drawFrostIntro(p);
+          if (t < 1) {
+            this.raf = requestAnimationFrame(stepFrost);
+          } else {
+            this.introDone = true;
+            this.ctx.globalCompositeOperation = 'source-over';
+            this.ctx.clearRect(0, 0, this.w, this.h);
+            if (this.fog) this.ctx.drawImage(this.fog, 0, 0, this.w, this.h);
+          }
+        };
+        this.raf = requestAnimationFrame(stepFrost);
+        return;
+      }
+      this.introDone = true;
       this.ctx.globalCompositeOperation = 'source-over';
       this.ctx.clearRect(0, 0, this.w, this.h);
       this.ctx.drawImage(this.fog, 0, 0, this.w, this.h);
-      if (intro && !reducedMotion()) {
-        void this.canvas.offsetWidth; // restart the CSS "fogging up" animation
-        this.canvas.classList.add('fx-intro');
-      }
       return;
     }
 
@@ -302,8 +324,38 @@ class AvatarFx {
     return c;
   }
 
+  /** Frost creeps inward from outer edges and corners toward the center as `p` goes 0..1. */
+  private drawFrostIntro(p: number) {
+    if (!this.fog) return;
+    const ctx = this.ctx;
+    const cx = this.w / 2;
+    const cy = this.h / 2;
+    const maxR = Math.hypot(this.w, this.h) * 0.62;
+    const clearR = maxR * (1 - p);
+    const soft = Math.max(20, this.w * 0.16);
+    const r0 = Math.max(0, clearR - soft * 0.5);
+    const r1 = Math.max(0.5, clearR + soft * 0.5);
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.drawImage(this.fog, 0, 0, this.w, this.h);
+
+    const g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   private onMove = (e: PointerEvent) => {
     if (this.mode !== 'frost' || !this.mask) return;
+    if (!this.introDone) {
+      cancelAnimationFrame(this.raf);
+      this.introDone = true;
+    }
     const rect = this.box.getBoundingClientRect();
     const p = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     const from = this.last ?? p;
@@ -315,6 +367,7 @@ class AvatarFx {
     if (this.refog > 0) {
       m.globalCompositeOperation = 'destination-out';
       m.globalAlpha = smooth(this.refog);
+      m.fillStyle = '#000';
       m.fillRect(0, 0, this.w, this.h);
       m.globalAlpha = 1;
       this.refog = 0;

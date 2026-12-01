@@ -1,6 +1,8 @@
 ---
 import { useT } from '@/i18n/ui';
-import { url, type Lang, type Page } from '@/lib/site';
+import { pageUrl, url, type Lang, type Page } from '@/lib/site';
+import { getCv } from '@/lib/cv';
+import { buildAiBrief } from '@/lib/ai-brief';
 import '@/styles/theme.css';
 import '@/styles/terminal.css';
 import { ClientRouter } from 'astro:transitions';
@@ -10,6 +12,9 @@ import SettingsModal from '@/components/SettingsModal.astro';
 import InteractiveBackground from '@/components/InteractiveBackground.astro';
 import EdgePanel from '@/components/EdgePanel.astro';
 import PixelDog from '@/components/PixelDog.astro';
+import PrintWizardModal from '@/components/PrintWizardModal.astro';
+import CommandPalette from '@/components/CommandPalette.astro';
+import WinterGarland from '@/components/WinterGarland.astro';
 import Icon from '@/components/Icon.astro';
 
 interface Props {
@@ -26,6 +31,9 @@ const {
   currentPage = "cv"
 } = Astro.props;
 const t = useT(lang);
+const cv = await getCv(lang);
+const siteOrigin = Astro.site ? Astro.site.toString() : 'https://kyarick.github.io';
+const aiBrief = buildAiBrief(cv, lang, siteOrigin);
 ---
 
 <!doctype html>
@@ -83,7 +91,12 @@ const t = useT(lang);
           localStorage.setItem('kfolio_reading_mode', paramMode);
         }
 
-        const savedTheme = localStorage.getItem('kfolio_theme') || 'hermes-dark';
+        window.__getDefaultTheme = function () {
+          const m = new Date().getMonth(); // 11 = Dec, 0 = Jan, 1 = Feb
+          return (m === 11 || m === 0 || m === 1) ? 'seasonal-winter' : 'hermes-dark';
+        };
+
+        const savedTheme = localStorage.getItem('kfolio_theme') || window.__getDefaultTheme();
         document.documentElement.setAttribute('data-theme', savedTheme);
         window.__updateFavicon(savedTheme);
 
@@ -122,7 +135,13 @@ const t = useT(lang);
       })();
     </script>
   </head>
-  <body class={currentPage === 'blog' ? 'page-blog' : 'page-cv'} data-msg-print-blocked={t('print.blogBlocked')}>
+  <body
+    class={currentPage === 'cv' ? 'page-cv' : `page-non-cv page-${currentPage}`}
+    data-cv-url={pageUrl(lang, 'cv')}
+    data-msg-print-blocked={t('print.blogBlocked')}
+    data-ai-brief={aiBrief}
+    data-msg-ai-copied={t('wizard.btnAiBriefCopied')}
+  >
     <!-- Top Progress Loading Bar for startup & smooth navigation (persisted across swaps) -->
     <div id="page-loading-bar" class="page-loading-bar" transition:persist aria-hidden="true"></div>
 
@@ -179,6 +198,7 @@ const t = useT(lang);
       </main>
 
       <footer class="site-footer">
+        <WinterGarland placement="footer" count={20} />
         <div class="footer-col-left" aria-hidden="true"></div>
 
         <span class="footer-love">✨ Made with love to 💛Ukraine💙</span>
@@ -226,6 +246,9 @@ const t = useT(lang);
     <PixelDog lang={lang} />
     <AboutModal lang={lang} />
     <SettingsModal lang={lang} currentPage={currentPage} />
+    <PrintWizardModal lang={lang} />
+    <CommandPalette lang={lang} currentPage={currentPage} email={cv.contacts.email} />
+    <div id="kfolio-toast" class="kfolio-toast" role="status" aria-live="polite" transition:persist></div>
 
     <!-- Global Client Script: Delegation & Navigation Hooks -->
     <script is:inline>
@@ -288,7 +311,8 @@ const t = useT(lang);
       }
 
       function syncThemeButtons(theme) {
-        const activeTheme = theme || localStorage.getItem('kfolio_theme') || 'hermes-dark';
+        const fallback = typeof window.__getDefaultTheme === 'function' ? window.__getDefaultTheme() : 'hermes-dark';
+        const activeTheme = theme || localStorage.getItem('kfolio_theme') || fallback;
         document.querySelectorAll('.theme-quick-btn, .settings-theme-pill').forEach(btn => {
           if (btn.getAttribute('data-theme') === activeTheme) {
             btn.classList.add('active');
@@ -326,7 +350,8 @@ const t = useT(lang);
 
       // Synchronize state on page swap/load
       function syncSiteState() {
-        const currentTheme = localStorage.getItem('kfolio_theme') || 'hermes-dark';
+        const fallback = typeof window.__getDefaultTheme === 'function' ? window.__getDefaultTheme() : 'hermes-dark';
+        const currentTheme = localStorage.getItem('kfolio_theme') || fallback;
         syncThemeButtons(currentTheme);
 
         // Sync effect switches
@@ -339,6 +364,30 @@ const t = useT(lang);
         document.documentElement.classList.toggle('mode-full-reading', savedReadingMode);
         syncReadingModeUI(savedReadingMode);
       }
+
+      // Toast & AI Brief helpers
+      window.__showToast = function (message) {
+        const toast = document.getElementById('kfolio-toast');
+        if (!toast || !message) return;
+        toast.textContent = message;
+        toast.classList.add('visible');
+        clearTimeout(window.__toastTimer);
+        window.__toastTimer = setTimeout(() => {
+          toast.classList.remove('visible');
+        }, 2200);
+      };
+
+      window.__copyAiBrief = async function () {
+        const brief = document.body.getAttribute('data-ai-brief');
+        if (!brief) return false;
+        try {
+          await navigator.clipboard.writeText(brief);
+          window.__showToast(document.body.getAttribute('data-msg-ai-copied') || 'AI Brief copied!');
+          return true;
+        } catch {
+          return false;
+        }
+      };
 
       // Register global event delegation ONCE
       if (!window.__siteInteractionsInitialized) {
@@ -431,31 +480,90 @@ const t = useT(lang);
             return;
           }
 
-          // PDF Print (Quick Header Action or Settings Modal)
+          if (e.target.closest('#close-wizard-btn') || e.target.id === 'modal-print-wizard') {
+            const m = document.getElementById('modal-print-wizard');
+            if (m && m.classList.contains('open')) {
+              document.dispatchEvent(new CustomEvent('kfolio:wizard-close'));
+              m.classList.remove('open');
+            }
+            return;
+          }
+
+          // Wizard preset card selection
+          const presetCard = e.target.closest('[data-preset-card]');
+          if (presetCard) {
+            const preset = presetCard.getAttribute('data-preset-card');
+            document.querySelectorAll('[data-preset-card]').forEach(c => c.classList.remove('active'));
+            presetCard.classList.add('active');
+            const radio = presetCard.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
+            const advPanel = document.getElementById('wizard-advanced-panel');
+            if (advPanel) advPanel.hidden = preset !== 'advanced';
+            return;
+          }
+
+          // Open Print Wizard (from Header, EdgePanel, or Settings Modal)
           if (e.target.closest('#btn-export-pdf, #btn-settings-export-pdf')) {
-            const isBlog = document.body.classList.contains('page-blog');
-            if (isBlog) {
-              alert(document.body.dataset.msgPrintBlocked);
+            const isCv = document.body.classList.contains('page-cv');
+            if (!isCv) {
+              const cvUrl = document.body.getAttribute('data-cv-url');
+              if (cvUrl) {
+                window.location.href = cvUrl + '?export=1';
+              }
               return;
             }
-
-            const fromSettings = e.target.closest('#btn-settings-export-pdf');
-            if (fromSettings) {
-              const exp = document.getElementById('chk-print-exp');
-              const stack = document.getElementById('chk-print-stack');
-              const edu = document.getElementById('chk-print-edu');
-              const asp = document.getElementById('chk-print-asp');
-              const bio = document.getElementById('chk-print-bio');
-
-              document.body.classList.toggle('no-print-exp', exp ? !exp.checked : false);
-              document.body.classList.toggle('no-print-stack', stack ? !stack.checked : false);
-              document.body.classList.toggle('no-print-edu', edu ? !edu.checked : false);
-              document.body.classList.toggle('no-print-asp', asp ? !asp.checked : false);
-              document.body.classList.toggle('no-print-bio', bio ? !bio.checked : false);
-
-              const mSettings = document.getElementById('modal-settings');
-              if (mSettings) mSettings.classList.remove('open');
+            const mSettings = document.getElementById('modal-settings');
+            if (mSettings) mSettings.classList.remove('open');
+            const mWizard = document.getElementById('modal-print-wizard');
+            if (mWizard) {
+              mWizard.classList.add('open');
+              document.dispatchEvent(new CustomEvent('kfolio:wizard-open'));
             }
+            return;
+          }
+
+          // Execute Print from Wizard
+          if (e.target.closest('#btn-wizard-export-pdf')) {
+            const selected = document.querySelector('input[name="wizard-preset"]:checked');
+            const preset = selected ? selected.value : 'business';
+            const classesToClear = [
+              'print-compact',
+              'no-print-exp',
+              'no-print-stack',
+              'no-print-edu',
+              'no-print-asp',
+              'no-print-bio',
+              'no-print-humor',
+              'no-print-photo',
+              'no-print-socials',
+            ];
+            document.body.classList.remove(...classesToClear);
+
+            if (preset === 'business') {
+              document.body.classList.add('no-print-bio', 'no-print-humor', 'no-print-socials');
+            } else if (preset === 'compact') {
+              document.body.classList.add('print-compact', 'no-print-asp', 'no-print-bio', 'no-print-humor', 'no-print-photo', 'no-print-socials');
+            } else if (preset === 'full') {
+              document.body.classList.add('no-print-socials');
+            } else if (preset === 'advanced') {
+              const chk = (id) => {
+                const el = document.getElementById(id);
+                return el ? el.checked : true;
+              };
+              if (!chk('wiz-exp')) document.body.classList.add('no-print-exp');
+              if (!chk('wiz-stack')) document.body.classList.add('no-print-stack');
+              if (!chk('wiz-edu')) document.body.classList.add('no-print-edu');
+              if (!chk('wiz-asp')) document.body.classList.add('no-print-asp');
+              if (!chk('wiz-bio')) document.body.classList.add('no-print-bio');
+              if (!chk('wiz-humor')) document.body.classList.add('no-print-humor');
+              if (!chk('wiz-photo')) document.body.classList.add('no-print-photo');
+              if (!chk('wiz-socials')) document.body.classList.add('no-print-socials');
+            }
+
+            window.__printFromWizard = true;
+            document.documentElement.classList.remove('wizard-dog-docked');
+            const mWizard = document.getElementById('modal-print-wizard');
+            if (mWizard) mWizard.classList.remove('open');
 
             // Force expand all collapsibles before print freeze
             document.querySelectorAll('.job-collapsible').forEach(d => {
@@ -467,6 +575,24 @@ const t = useT(lang);
             if (joke && 'open' in joke) joke.open = true;
 
             setTimeout(() => window.print(), 120);
+            return;
+          }
+
+          // Copy AI Brief from Print Wizard
+          const aiBtn = e.target.closest('#btn-wizard-ai-brief');
+          if (aiBtn) {
+            window.__copyAiBrief?.().then((ok) => {
+              if (!ok) return;
+              const lbl = aiBtn.querySelector('.ai-brief-label');
+              const defText = aiBtn.getAttribute('data-label-default');
+              const copiedText = aiBtn.getAttribute('data-label-copied');
+              if (lbl && copiedText) {
+                lbl.textContent = copiedText;
+                setTimeout(() => {
+                  if (defText) lbl.textContent = defText;
+                }, 2000);
+              }
+            });
             return;
           }
         });
@@ -487,8 +613,13 @@ const t = useT(lang);
           if (e.key === 'Escape') {
             const mAbout = document.getElementById('modal-about');
             const mSettings = document.getElementById('modal-settings');
+            const mWizard = document.getElementById('modal-print-wizard');
             if (mAbout) mAbout.classList.remove('open');
             if (mSettings) mSettings.classList.remove('open');
+            if (mWizard && mWizard.classList.contains('open')) {
+              document.dispatchEvent(new CustomEvent('kfolio:wizard-close'));
+              mWizard.classList.remove('open');
+            }
             stripUrlParams(['settings', 'about']);
           }
         });
@@ -498,6 +629,11 @@ const t = useT(lang);
         let printJokeState = false;
 
         window.addEventListener('beforeprint', () => {
+          // Raw Ctrl+P uses clean business defaults
+          if (!window.__printFromWizard) {
+            document.body.classList.add('no-print-bio', 'no-print-humor', 'no-print-socials');
+          }
+
           // Expand all vacancy accordions for printing
           printDetailsState = [];
           document.querySelectorAll('.job-collapsible').forEach(d => {
@@ -523,12 +659,17 @@ const t = useT(lang);
         });
 
         window.addEventListener('afterprint', () => {
+          window.__printFromWizard = false;
           document.body.classList.remove(
+            'print-compact',
             'no-print-exp',
             'no-print-stack',
             'no-print-edu',
             'no-print-asp',
-            'no-print-bio'
+            'no-print-bio',
+            'no-print-humor',
+            'no-print-photo',
+            'no-print-socials'
           );
 
           // Restore state unless user is in Full Reading Mode
@@ -599,13 +740,15 @@ const t = useT(lang);
 
       // Astro View Transitions Hooks
       document.addEventListener('astro:before-preparation', () => {
+        document.documentElement.classList.remove('wizard-dog-docked');
         triggerLoadStart();
       });
 
       document.addEventListener('astro:after-swap', () => {
         const bar = document.getElementById('page-loading-bar');
         if (bar) bar.style.width = '90%';
-        const savedTheme = localStorage.getItem('kfolio_theme') || 'hermes-dark';
+        const fallback = typeof window.__getDefaultTheme === 'function' ? window.__getDefaultTheme() : 'hermes-dark';
+        const savedTheme = localStorage.getItem('kfolio_theme') || fallback;
         document.documentElement.setAttribute('data-theme', savedTheme);
         if (typeof window.__updateFavicon === 'function') window.__updateFavicon(savedTheme);
         if (typeof window.__applyFx === 'function') window.__applyFx();
@@ -653,6 +796,13 @@ const t = useT(lang);
               modal.classList.add('open');
               if (tabBtn) tabBtn.click();
             }
+          } else if (urlParams.has('export') && document.body.classList.contains('page-cv')) {
+            const mWizard = document.getElementById('modal-print-wizard');
+            if (mWizard) {
+              mWizard.classList.add('open');
+              document.dispatchEvent(new CustomEvent('kfolio:wizard-open'));
+            }
+            stripUrlParams(['export']);
           } else if (urlParams.has('about')) {
             const aboutModal = document.getElementById('modal-about');
             if (aboutModal) aboutModal.classList.add('open');
