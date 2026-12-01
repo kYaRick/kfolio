@@ -20,6 +20,7 @@ const categoryLabels: Record<string, { en: string; uk: string }> = {
   special_ops: { en: "special_ops:", uk: "спец_проєкти:" },
   devops_net: { en: "devops_net:", uk: "девопс_мережі:" },
   agents_automation: { en: "agents_automation:", uk: "агенти_автоматизація:" },
+  hardware_electronics: { en: "hardware_electronics:", uk: "електроніка:" },
 };
 
 const entries = Object.entries(toolsets);
@@ -34,7 +35,7 @@ const t = useT(lang);
       <Icon name="cpu" size={15} />
       <span>{t('toolsets.title')}</span>
     </div>
-    <span style="font-size: 10px; color: var(--accent-amber);">ACTIVE MATRIX</span>
+    <span class="print-hide-meta" style="font-size: 10px; color: var(--accent-amber);">ACTIVE MATRIX</span>
   </div>
 
   <div class="toolset-grid">
@@ -45,7 +46,7 @@ const t = useT(lang);
           <span class="toolset-label">{label}</span>
           <div class="tags-wrap">
             {items.map((item) => (
-              <span class="tag" data-tag={item}>{item}</span>
+              <span class="tag" data-tag={item} title={t('filter.hint')}>{item}</span>
             ))}
           </div>
         </div>
@@ -61,7 +62,7 @@ const t = useT(lang);
               <span class="toolset-label">{label}</span>
               <div class="tags-wrap">
                 {items.map((item) => (
-                  <span class="tag" data-tag={item}>{item}</span>
+                  <span class="tag" data-tag={item} title={t('filter.hint')}>{item}</span>
                 ))}
               </div>
             </div>

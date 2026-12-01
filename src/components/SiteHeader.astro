@@ -2,6 +2,7 @@
 import { useT } from '@/i18n/ui';
 import { pageUrl, type Lang, type Page } from '@/lib/site';
 import Icon from './Icon.astro';
+import WinterGarland from './WinterGarland.astro';
 
 interface Props {
   currentLang?: Lang;
@@ -16,6 +17,7 @@ const {
 const ukPath = pageUrl('uk', currentPage);
 const enPath = pageUrl('en', currentPage);
 const cvPath = pageUrl(currentLang);
+const labPath = pageUrl(currentLang, 'lab');
 const blogPath = pageUrl(currentLang, 'blog');
 const t = useT(currentLang);
 ---
@@ -31,6 +33,15 @@ const t = useT(currentLang);
     >
       <Icon name="file-text" size={13} />
       <span>~/cv</span>
+    </a>
+    <a
+      href={labPath}
+      class={`page-tab ${currentPage === 'lab' ? 'active' : ''}`}
+      aria-current={currentPage === 'lab' ? 'page' : undefined}
+      title={t('nav.lab')}
+    >
+      <Icon name="flask" size={13} />
+      <span>~/lab</span>
     </a>
     <a
       href={blogPath}
@@ -50,8 +61,18 @@ const t = useT(currentLang);
     <span class="header-session">kyarick@hypervisor</span>
   </a>
 
-  <!-- Right: tools (settings, page actions, language) -->
+  <!-- Right: tools (cmdk, settings, page actions, language) -->
   <div class="header-tools">
+    <button
+      type="button"
+      class="nav-item has-tooltip"
+      id="btn-open-cmdk"
+      aria-label={t('nav.cmdk')}
+      title={t('nav.cmdkHint')}
+      data-tooltip={t('nav.cmdkHint')}
+    >
+      <Icon name="terminal" size={15} />
+    </button>
     <button
       type="button"
       class="nav-item has-tooltip"
@@ -77,16 +98,18 @@ const t = useT(currentLang);
         <Icon name="eye" size={15} />
       </span>
     </button>
-    <button
-      type="button"
-      id="btn-export-pdf"
-      class="nav-item pdf-btn has-tooltip"
-      title={t('nav.print')}
-      aria-label={t('nav.print')}
-      data-tooltip={t('nav.printShort')}
-    >
-      <Icon name="printer" size={15} />
-    </button>
+    {currentPage === 'cv' && (
+      <button
+        type="button"
+        id="btn-export-pdf"
+        class="nav-item pdf-btn has-tooltip"
+        title={t('nav.print')}
+        aria-label={t('nav.print')}
+        data-tooltip={t('nav.printShort')}
+      >
+        <Icon name="printer" size={15} />
+      </button>
+    )}
 
     <div class="header-divider" aria-hidden="true"></div>
 
@@ -95,5 +118,5 @@ const t = useT(currentLang);
       <a href={enPath} class={`tool-pill ${currentLang === 'en' ? 'active' : ''}`} data-lang="en" title="English">EN</a>
     </div>
   </div>
-
+  <WinterGarland placement="header" count={20} />
 </header>

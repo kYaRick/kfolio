@@ -1,0 +1,200 @@
+---
+import { useT } from '@/i18n/ui';
+import { pageUrl, url, type Lang, type Page } from '@/lib/site';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Lang;
+  currentPage: Page;
+  email: string;
+}
+
+const { lang, currentPage, email } = Astro.props;
+const t = useT(lang);
+
+const commands = [
+  // Navigation
+  { id: 'nav-cv', group: t('cmdk.groupNav'), label: `~/cv - ${t('nav.cv')}`, keywords: 'resume cv home', action: 'nav', href: pageUrl(lang, 'cv') },
+  { id: 'nav-lab', group: t('cmdk.groupNav'), label: `~/lab - ${t('nav.lab')}`, keywords: 'lab ai skills projects neofetch', action: 'nav', href: pageUrl(lang, 'lab') },
+  { id: 'nav-blog', group: t('cmdk.groupNav'), label: `~/blog - ${t('nav.blog')}`, keywords: 'blog dispatches posts articles', action: 'nav', href: pageUrl(lang, 'blog') },
+  // Actions
+  { id: 'act-print', group: t('cmdk.groupActions'), label: t('cmdk.actPrint'), keywords: 'pdf print export wizard a4', shortcut: 'PDF', action: 'print' },
+  { id: 'act-brief', group: t('cmdk.groupActions'), label: t('cmdk.actAiBrief'), keywords: 'ai prompt recruiter brief copy llm', shortcut: 'AI', action: 'ai-brief' },
+  { id: 'act-email', group: t('cmdk.groupActions'), label: `${t('cmdk.actCopyEmail')} (${email})`, keywords: 'email mail contact copy', action: 'copy-email', value: email },
+  { id: 'act-read', group: t('cmdk.groupActions'), label: t('cmdk.actReadingMode'), keywords: 'expand collapse full reading mode', action: 'reading-mode' },
+  { id: 'act-dog', group: t('cmdk.groupActions'), label: t('cmdk.actToggleDog'), keywords: 'dog assistant pet pixel mascot', action: 'toggle-dog' },
+  { id: 'act-llms', group: t('cmdk.groupActions'), label: t('cmdk.actLlmsTxt'), keywords: 'llms.txt agent api', action: 'external', href: url('llms.txt') },
+  { id: 'act-llm-json', group: t('cmdk.groupActions'), label: t('cmdk.actLlmJson'), keywords: 'llm.json json api agent', action: 'external', href: url('llm.json') },
+  // Themes
+  { id: 'thm-hermes', group: t('cmdk.groupThemes'), label: 'Theme: Hermes Dark', keywords: 'theme dark gold amber', action: 'theme', value: 'hermes-dark' },
+  { id: 'thm-fluent', group: t('cmdk.groupThemes'), label: 'Theme: Fluent Dark', keywords: 'theme dark blue mica acrylic', action: 'theme', value: 'fluent-dark' },
+  { id: 'thm-light', group: t('cmdk.groupThemes'), label: 'Theme: Clean Light', keywords: 'theme light white', action: 'theme', value: 'hermes-light' },
+  { id: 'thm-winter', group: t('cmdk.groupThemes'), label: 'Theme: Winter Season', keywords: 'theme winter snow ice frost', action: 'theme', value: 'seasonal-winter' },
+  // Languages
+  { id: 'lang-uk', group: t('cmdk.groupLang'), label: 'Українська (UA)', keywords: 'uk ukrainian мова', action: 'lang', value: 'uk', href: pageUrl('uk', currentPage) },
+  { id: 'lang-en', group: t('cmdk.groupLang'), label: 'English (EN)', keywords: 'en english language', action: 'lang', value: 'en', href: pageUrl('en', currentPage) },
+];
+---
+
+<div
+  class="modal-overlay"
+  id="modal-cmdk"
+  role="dialog"
+  aria-modal="true"
+  aria-label={t('nav.cmdk')}
+  data-commands={JSON.stringify(commands)}
+  data-empty={t('cmdk.empty')}
+  data-copied-toast={t('cmdk.copiedToast')}
+>
+  <div class="modal-dialog cmdk-dialog">
+    <div class="cmdk-input-row">
+      <Icon name="search" size={15} />
+      <input
+        type="text"
+        id="cmdk-input"
+        class="cmdk-input"
+        placeholder={t('cmdk.placeholder')}
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="button" class="modal-close-btn" id="close-cmdk-btn" aria-label="Close">
+        <Icon name="close" size={15} />
+      </button>
+    </div>
+
+    <div class="cmdk-list" id="cmdk-list" role="listbox"></div>
+
+    <div class="cmdk-footer">
+      <span><kbd>↑↓</kbd> {t('cmdk.hintNav')}</span>
+      <span><kbd>Enter</kbd> {t('cmdk.hintRun')}</span>
+      <span><kbd>Esc</kbd> {t('cmdk.hintClose')}</span>
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  .cmdk-dialog {
+    max-width: 540px;
+    padding: 0;
+  }
+
+  .cmdk-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.75rem 1rem;
+    background: var(--bg-header);
+    border-bottom: 1px solid var(--border-color);
+    color: var(--accent-gold);
+    transition: border-color 0.15s ease;
+  }
+
+  .cmdk-input-row:focus-within {
+    border-bottom-color: var(--accent-gold);
+  }
+
+  .cmdk-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-white);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .cmdk-input:focus,
+  .cmdk-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .cmdk-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .cmdk-list {
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 0.45rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cmdk-group-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 0.45rem 0.6rem 0.2rem;
+  }
+
+  .cmdk-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    padding: 0.48rem 0.65rem;
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+
+  .cmdk-item.active,
+  .cmdk-item:hover {
+    background: var(--tag-bg);
+    border-color: var(--tag-border);
+    color: var(--accent-gold);
+  }
+
+  .cmdk-kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+  }
+
+  .cmdk-empty {
+    padding: 1.5rem 1rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .cmdk-footer {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0.5rem 1rem;
+    background: var(--bg-base);
+    border-top: 1px solid var(--border-subtle);
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+
+  .cmdk-footer kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-panel);
+    color: var(--accent-amber);
+  }
+</style>
+
+<script>
+  import '@/scripts/command-palette';
+</script>

@@ -35,10 +35,18 @@ const t = useT(lang);
       <Icon name="file-text" size={18} />
       <span>{t('edge.cv')}</span>
     </a>
+    <a href={pageUrl(lang, 'lab')} class={`edge-item ${currentPage === 'lab' ? 'active' : ''}`}>
+      <Icon name="flask" size={18} />
+      <span>{t('nav.labShort')}</span>
+    </a>
     <a href={pageUrl(lang, 'blog')} class={`edge-item ${currentPage === 'blog' ? 'active' : ''}`}>
       <Icon name="pen-tool" size={18} />
       <span>{t('nav.blogShort')}</span>
     </a>
+    <button type="button" class="edge-item" data-proxy="btn-open-cmdk">
+      <Icon name="terminal" size={18} />
+      <span>Cmd+K</span>
+    </button>
     <button type="button" class="edge-item" data-proxy="btn-open-settings">
       <Icon name="settings" size={18} />
       <span>{t('nav.settings')}</span>
@@ -47,10 +55,12 @@ const t = useT(lang);
       <Icon name="eye" size={18} />
       <span>{t('edge.expand')}</span>
     </button>
-    <button type="button" class="edge-item" data-proxy="btn-export-pdf">
-      <Icon name="printer" size={18} />
-      <span>{t('nav.printShort')}</span>
-    </button>
+    {currentPage === 'cv' && (
+      <button type="button" class="edge-item" data-proxy="btn-export-pdf">
+        <Icon name="printer" size={18} />
+        <span>{t('nav.printShort')}</span>
+      </button>
+    )}
 
     <div class="edge-sep" aria-hidden="true"></div>
 

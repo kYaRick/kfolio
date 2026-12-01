@@ -40,8 +40,26 @@ const t = useT(lang);
       >
         <span class="toggle-text">{t('experience.collapseAll')}</span>
       </button>
-      <span style="font-size: 10px; color: var(--status-ok);">CHRONOLOGICAL LOG</span>
+      <span class="print-hide-meta" style="font-size: 10px; color: var(--status-ok);">CHRONOLOGICAL LOG</span>
     </div>
+  </div>
+
+  <div
+    id="stack-filter-bar"
+    class="stack-filter-bar"
+    hidden
+    data-matches-tmpl={t('filter.matches')}
+    data-no-matches={t('filter.noMatches')}
+  >
+    <div class="stack-filter-info">
+      <Icon name="filter" size={13} />
+      <span>{t('filter.active')}</span>
+      <span id="stack-filter-tag" class="tag is-filter-active"></span>
+      <span id="stack-filter-count" class="stack-filter-count"></span>
+    </div>
+    <button type="button" id="btn-clear-stack-filter" class="toggle-all-exp-btn">
+      {t('filter.clear')}
+    </button>
   </div>
 
   <div class="timeline">
@@ -126,4 +144,8 @@ const t = useT(lang);
 
   setupExperienceAccordion();
   document.addEventListener('astro:page-load', setupExperienceAccordion);
+</script>
+
+<script>
+  import '@/scripts/stack-filter';
 </script>
