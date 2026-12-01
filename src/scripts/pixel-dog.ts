@@ -7,7 +7,7 @@
  */
 
 interface TipEntry {
-  kind: 'site' | 'hn';
+  kind: 'site' | 'hn' | 'dou' | 'devua';
   text: string;
   url?: string;
 }
@@ -19,6 +19,7 @@ interface HnCache {
 
 const HISTORY_KEY = 'kfolio_dog_history';
 const HN_CACHE_KEY = 'kfolio_hn_cache';
+const UA_CACHE_KEY = 'kfolio_ua_news_cache';
 const DOG_STATE_KEY = 'kfolio_dog_state';
 const DOG_OUTFIT_KEY = 'kfolio_dog_winter_outfit';
 const WINTER_OUTFITS = ['hat-socks', 'socks', 'hat'] as const;
@@ -100,6 +101,7 @@ function getSiteTips(lang: 'en' | 'uk'): string[] {
 
 let cleanup: (() => void) | null = null;
 let hnFetching = false;
+let uaFetching = false;
 
 function getFxApi() {
   return window as Window & {
@@ -129,9 +131,9 @@ function pushHistory(entry: TipEntry) {
   }
 }
 
-function readHnCache(): { hit: boolean; items: TipEntry[] } {
+function readCache(key: string): { hit: boolean; items: TipEntry[] } {
   try {
-    const raw = sessionStorage.getItem(HN_CACHE_KEY);
+    const raw = sessionStorage.getItem(key);
     if (!raw) return { hit: false, items: [] };
     const parsed = JSON.parse(raw) as HnCache;
     if (!parsed || Date.now() - parsed.ts > HN_TTL_MS || !Array.isArray(parsed.items)) {
@@ -143,13 +145,16 @@ function readHnCache(): { hit: boolean; items: TipEntry[] } {
   }
 }
 
-function writeHnCache(items: TipEntry[]) {
+function writeCache(key: string, items: TipEntry[]) {
   try {
-    sessionStorage.setItem(HN_CACHE_KEY, JSON.stringify({ ts: Date.now(), items }));
+    sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), items }));
   } catch {
     // Ignore storage quota errors
   }
 }
+
+const readHnCache = () => readCache(HN_CACHE_KEY);
+const writeHnCache = (items: TipEntry[]) => writeCache(HN_CACHE_KEY, items);
 
 async function fetchJsonQuiet<T>(url: string): Promise<T | null> {
   const controller = new AbortController();
@@ -203,6 +208,33 @@ async function fetchHnTopStories(): Promise<TipEntry[]> {
   }
 }
 
+async function fetchUaTechNews(endpointUrl?: string): Promise<TipEntry[]> {
+  if (!endpointUrl) return [];
+  const cached = readCache(UA_CACHE_KEY);
+  if (cached.hit) return cached.items;
+  if (uaFetching) return [];
+
+  uaFetching = true;
+  try {
+    const data = await fetchJsonQuiet<{ items?: TipEntry[] }>(endpointUrl);
+    const items = Array.isArray(data?.items)
+      ? data.items.filter(
+          (item) =>
+            (item.kind === 'dou' || item.kind === 'devua') &&
+            typeof item.text === 'string' &&
+            typeof item.url === 'string',
+        )
+      : [];
+    writeCache(UA_CACHE_KEY, items);
+    return items;
+  } catch {
+    writeCache(UA_CACHE_KEY, []);
+    return [];
+  } finally {
+    uaFetching = false;
+  }
+}
+
 function init() {
   cleanup?.();
   cleanup = null;
@@ -228,9 +260,11 @@ function init() {
     historyTitle?: string;
     clear?: string;
     empty?: string;
-    hnDetails?: string;
+    openNews?: string;
     badgeSite?: string;
     badgeHn?: string;
+    badgeDou?: string;
+    badgeDevua?: string;
   }
 
   let i18n: DogI18n = {};
@@ -243,8 +277,17 @@ function init() {
 
   const badgeSite = is404 ? '404 // LOST' : i18n.badgeSite || root.dataset.badgeSite || 'SITE TIP';
   const badgeHn = i18n.badgeHn || root.dataset.badgeHn || 'HACKER NEWS';
-  const hnDetailsLabel = i18n.hnDetails || root.dataset.hnDetails || 'Open on Hacker News';
+  const badgeDou = i18n.badgeDou || root.dataset.badgeDou || 'DOU.UA';
+  const badgeDevua = i18n.badgeDevua || root.dataset.badgeDevua || 'DEV.UA';
+  const openNewsLabel = i18n.openNews || root.dataset.openNews || 'Open article';
   const emptyLabel = i18n.empty || root.dataset.empty || 'No saved tips yet.';
+
+  const badgeFor = (kind: TipEntry['kind']) => {
+    if (kind === 'dou') return badgeDou;
+    if (kind === 'devua') return badgeDevua;
+    if (kind === 'hn') return badgeHn;
+    return badgeSite;
+  };
 
   // Sync static UI labels when runtime language differs from build language (e.g. on 404.html)
   const nextBtn = root.querySelector<HTMLElement>('[data-dog-next]');
@@ -253,13 +296,14 @@ function init() {
   const hideBtns = root.querySelectorAll<HTMLElement>('[data-dog-hide], [data-dog-dismiss-bubble]');
   const historyTitleEl = document.getElementById('dog-history-title');
   const clearBtn = modal.querySelector<HTMLElement>('[data-dog-clear]');
-  const detailsSummary = root.querySelector<HTMLElement>('[data-dog-details] > summary');
+  const linkEl = root.querySelector<HTMLAnchorElement>('[data-dog-link]');
+  const linkLabelEl = root.querySelector<HTMLElement>('[data-dog-link-label]');
 
   if (nextBtn && i18n.next) nextBtn.textContent = i18n.next;
   if (historyBtn && i18n.history) historyBtn.textContent = i18n.history;
   if (historyTitleEl && i18n.historyTitle) historyTitleEl.textContent = i18n.historyTitle;
   if (clearBtn && i18n.clear) clearBtn.textContent = i18n.clear;
-  if (detailsSummary && i18n.hnDetails) detailsSummary.textContent = i18n.hnDetails;
+  if (linkLabelEl) linkLabelEl.textContent = openNewsLabel;
   if (openBtn && i18n.open) {
     openBtn.title = i18n.open;
     openBtn.setAttribute('aria-label', i18n.open);
@@ -278,8 +322,6 @@ function init() {
 
   const badgeEl = root.querySelector<HTMLElement>('[data-dog-badge]');
   const textEl = root.querySelector<HTMLElement>('[data-dog-text]');
-  const detailsEl = root.querySelector<HTMLDetailsElement>('[data-dog-details]');
-  const linkEl = root.querySelector<HTMLAnchorElement>('[data-dog-link]');
   const spriteEl = root.querySelector<HTMLElement>('[data-dog-sprite]');
   const spriteWrapEl = root.querySelector<HTMLElement>('.dog-sprite-wrap');
   const emoteEl = root.querySelector<HTMLElement>('[data-dog-emote]');
@@ -288,8 +330,13 @@ function init() {
   const historyList = modal.querySelector<HTMLElement>('[data-dog-history-list]');
 
   let hnPool: TipEntry[] = readHnCache().items;
+  let uaPool: TipEntry[] = readCache(UA_CACHE_KEY).items;
   let lastText = '';
   let wasScrolled = document.documentElement.classList.contains('has-scrolled');
+  let activePerchModalId = '';
+  let modalResizeObs: ResizeObserver | null = null;
+  let perchedDialog: HTMLElement | null = null;
+  let perchTrackTimer = 0;
   let idleTimer = 0;
   let animTimer = 0;
   let animResetTimer = 0;
@@ -339,7 +386,21 @@ function init() {
       window.clearTimeout(topVisitDelayTimer);
       topVisitDelayTimer = 0;
     }
+    if (perchTrackTimer) {
+      window.clearTimeout(perchTrackTimer);
+      perchTrackTimer = 0;
+    }
     spriteWrapEl?.classList.remove('show-emote');
+  };
+
+  const clearModalResizeObs = () => {
+    modalResizeObs?.disconnect();
+    modalResizeObs = null;
+    perchedDialog = null;
+    if (perchTrackTimer) {
+      window.clearTimeout(perchTrackTimer);
+      perchTrackTimer = 0;
+    }
   };
 
   const hidePowerControls = () => {
@@ -385,7 +446,11 @@ function init() {
     if (!isBubbleOpen()) return;
     autoCloseTimer = window.setTimeout(() => {
       autoCloseTimer = 0;
-      if (bubbleHovered || detailsEl?.open || modal.classList.contains('open')) {
+      if (
+        bubbleHovered ||
+        modal.classList.contains('open') ||
+        root.classList.contains('is-modal-perched')
+      ) {
         scheduleAutoClose();
         return;
       }
@@ -396,7 +461,7 @@ function init() {
   };
 
   const playAnim = (
-    name: 'scratch' | 'walk' | 'speak' | 'think' | 'top-boop' | 'top-mark' | 'top-nap' | 'top-hop-off',
+    name: 'scratch' | 'walk' | 'speak' | 'think' | 'top-boop' | 'top-mark' | 'top-nap' | 'top-hop-off' | 'roam-left' | 'roam-right',
     durationMs: number
   ) => {
     if (!spriteEl || document.documentElement.classList.contains('fx-reduced')) return;
@@ -424,6 +489,11 @@ function init() {
     },
   };
 
+  const PERCH_EMOTES: Record<'en' | 'uk', string[]> = {
+    en: ['woof!', '*boop*', '♥', '*pets*'],
+    uk: ['гав!', '*буп*', '♥', '*чух*'],
+  };
+
   const showEmote = (text: string, delayMs = 450, durationMs = 1900) => {
     if (!spriteWrapEl || !emoteEl) return;
     if (emoteShowTimer) window.clearTimeout(emoteShowTimer);
@@ -441,6 +511,7 @@ function init() {
 
   const visitTopButton = (respectCooldown = false) => {
     if (window.innerWidth <= 768) return false;
+    if (root.classList.contains('is-modal-perched')) return false;
     if (!document.documentElement.classList.contains('fx-dog-on')) return false;
     if (!document.documentElement.classList.contains('has-scrolled')) return false;
     if (document.documentElement.classList.contains('fx-reduced')) return false;
@@ -460,6 +531,126 @@ function init() {
       showEmote(text, 500, 1800);
     }
     return true;
+  };
+
+  const leapSpriteFrom = (before: DOMRect) => {
+    if (!spriteWrapEl || !spriteEl || before.width <= 0) return;
+    if (document.documentElement.classList.contains('fx-reduced')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const after = spriteEl.getBoundingClientRect();
+    if (after.width <= 0) return;
+
+    const dx = before.left - after.left;
+    const dy = before.top - after.top;
+    if (Math.hypot(dx, dy) < 8) return;
+
+    const movingLeft = dx > 0;
+    const roamAnim = movingLeft ? 'roam-left' : 'roam-right';
+    playAnim(roamAnim, 500);
+
+    const midY = Math.min(dy, 0) - 42;
+    spriteWrapEl.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px)` },
+        { transform: `translate(${dx * 0.5}px, ${midY}px)`, offset: 0.48 },
+        { transform: 'translate(0px, 0px)' },
+      ],
+      {
+        duration: 480,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    );
+  };
+
+  const WATCHED_MODALS = ['modal-settings', 'modal-about', 'modal-cmdk'] as const;
+  const MODAL_EMOTES: Record<string, string> = {
+    'modal-settings': '⚙',
+    'modal-about': 'ℹ',
+    'modal-cmdk': '>_',
+  };
+
+  const syncModalPerch = () => {
+    const dogOn = document.documentElement.classList.contains('fx-dog-on');
+    const wizardDocked = document.documentElement.classList.contains('wizard-dog-docked');
+    const openOverlay =
+      dogOn && !wizardDocked && window.innerWidth > 768
+        ? WATCHED_MODALS.map((id) => document.getElementById(id)).find((el) => el?.classList.contains('open'))
+        : undefined;
+
+    if (!openOverlay) {
+      clearModalResizeObs();
+      if (root.classList.contains('is-modal-perched')) {
+        const before = spriteEl?.getBoundingClientRect();
+        root.classList.remove('is-modal-perched', 'is-perch-tracking');
+        root.style.left = '';
+        root.style.top = '';
+        activePerchModalId = '';
+        if (before) leapSpriteFrom(before);
+      }
+      return;
+    }
+
+    const dialog = openOverlay.querySelector<HTMLElement>('.modal-dialog');
+    if (!dialog) return;
+
+    const applyPerch = (animateHop: boolean) => {
+      const rect = dialog.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      if (thinkTimer) {
+        window.clearTimeout(thinkTimer);
+        thinkTimer = 0;
+      }
+      if (spriteEl?.dataset.anim === 'think') {
+        spriteEl.dataset.anim = 'idle';
+      }
+      hidePowerControls();
+      const before = animateHop ? spriteEl?.getBoundingClientRect() : undefined;
+      wakeFromTopNap();
+      const targetLeft = Math.max(12, Math.min(window.innerWidth - 64, Math.round(rect.right - 68)));
+      const targetTop = Math.max(8, Math.round(rect.top - 42));
+      if (animateHop) {
+        if (perchTrackTimer) {
+          window.clearTimeout(perchTrackTimer);
+          perchTrackTimer = 0;
+        }
+        root.classList.remove('is-perch-tracking');
+      }
+      root.classList.add('is-modal-perched');
+      root.style.left = `${targetLeft}px`;
+      root.style.top = `${targetTop}px`;
+      if (animateHop) {
+        if (before) {
+          leapSpriteFrom(before);
+          showEmote(MODAL_EMOTES[openOverlay.id] || '!', 260, 1200);
+        }
+        perchTrackTimer = window.setTimeout(() => {
+          perchTrackTimer = 0;
+          if (root.classList.contains('is-modal-perched')) {
+            root.classList.add('is-perch-tracking');
+          }
+        }, 500);
+      }
+    };
+
+    if (perchedDialog !== dialog && 'ResizeObserver' in window) {
+      clearModalResizeObs();
+      perchedDialog = dialog;
+      modalResizeObs = new ResizeObserver(() => {
+        if (root.classList.contains('is-modal-perched')) {
+          applyPerch(false);
+        }
+      });
+      modalResizeObs.observe(dialog);
+    }
+
+    const isNewModal = activePerchModalId !== openOverlay.id;
+    activePerchModalId = openOverlay.id;
+    if (isNewModal) {
+      requestAnimationFrame(() => applyPerch(true));
+    } else {
+      applyPerch(false);
+    }
   };
 
   const wakeFromTopNap = () => {
@@ -491,6 +682,7 @@ function init() {
       if (
         document.documentElement.classList.contains('fx-dog-on') &&
         !modal.classList.contains('open') &&
+        !root.classList.contains('is-modal-perched') &&
         spriteEl?.dataset.anim === 'idle'
       ) {
         if (!isBubbleOpen() && document.documentElement.classList.contains('has-scrolled') && window.innerWidth > 768 && Math.random() < 0.25) {
@@ -512,6 +704,7 @@ function init() {
       if (
         document.documentElement.classList.contains('fx-dog-on') &&
         !modal.classList.contains('open') &&
+        !root.classList.contains('is-modal-perched') &&
         (currentAnim === 'idle' || currentAnim === 'scratch')
       ) {
         thinkAndSpeak(isBubbleOpen() ? 900 : 2200);
@@ -523,7 +716,7 @@ function init() {
   const showTip = (entry: TipEntry, save = true, animate = true) => {
     lastText = entry.text;
     stageEl?.classList.remove('is-bubble-hidden');
-    if (badgeEl) badgeEl.textContent = entry.kind === 'hn' ? badgeHn : badgeSite;
+    if (badgeEl) badgeEl.textContent = badgeFor(entry.kind);
     if (textEl) {
       if (lang === 'uk' && entry.kind === 'hn') {
         const intro = UK_HN_INTROS[Math.floor(Math.random() * UK_HN_INTROS.length)];
@@ -532,15 +725,14 @@ function init() {
         textEl.textContent = entry.text;
       }
     }
-    if (detailsEl && linkEl) {
+    if (linkEl) {
       if (entry.url) {
-        detailsEl.hidden = false;
-        detailsEl.open = false;
+        linkEl.hidden = false;
         linkEl.href = entry.url;
-        linkEl.textContent = entry.url;
+        linkEl.title = entry.url;
+        if (linkLabelEl) linkLabelEl.textContent = openNewsLabel;
       } else {
-        detailsEl.hidden = true;
-        detailsEl.open = false;
+        linkEl.hidden = true;
       }
     }
     if (bubbleEl && animate) {
@@ -555,12 +747,21 @@ function init() {
   };
 
   const pickRandomTip = () => {
-    const pool: TipEntry[] = is404
-      ? NOT_FOUND_TIPS[lang].map((text) => ({ kind: 'site', text }))
-      : [
-          ...getSiteTips(lang).map((text) => ({ kind: 'site' as const, text })),
-          ...hnPool,
-        ];
+    let pool: TipEntry[];
+    if (is404) {
+      pool = NOT_FOUND_TIPS[lang].map((text) => ({ kind: 'site', text }));
+    } else if (lang === 'uk' && uaPool.length > 0) {
+      pool = [
+        ...getSiteTips(lang).map((text) => ({ kind: 'site' as const, text })),
+        ...uaPool,
+        ...hnPool.slice(0, 2),
+      ];
+    } else {
+      pool = [
+        ...getSiteTips(lang).map((text) => ({ kind: 'site' as const, text })),
+        ...hnPool,
+      ];
+    }
     const candidates = pool.filter((item) => item.text !== lastText);
     const source = candidates.length > 0 ? candidates : pool;
     const chosen = source[Math.floor(Math.random() * source.length)];
@@ -588,7 +789,7 @@ function init() {
 
       const badge = document.createElement('span');
       badge.className = 'dog-badge';
-      badge.textContent = item.kind === 'hn' ? badgeHn : badgeSite;
+      badge.textContent = badgeFor(item.kind);
       card.appendChild(badge);
 
       const p = document.createElement('p');
@@ -596,17 +797,18 @@ function init() {
       card.appendChild(p);
 
       if (item.url) {
-        const det = document.createElement('details');
-        const sum = document.createElement('summary');
-        sum.textContent = hnDetailsLabel;
         const a = document.createElement('a');
+        a.className = 'dog-source-link';
         a.href = item.url;
+        a.title = item.url;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.textContent = item.url;
-        det.appendChild(sum);
-        det.appendChild(a);
-        card.appendChild(det);
+        const label = document.createElement('span');
+        label.textContent = openNewsLabel;
+        a.appendChild(label);
+        const iconSvg = linkEl?.querySelector('svg');
+        if (iconSvg) a.appendChild(iconSvg.cloneNode(true));
+        card.appendChild(a);
       }
 
       historyList.appendChild(card);
@@ -644,6 +846,7 @@ function init() {
   const onActivated = () => {
     if (!document.documentElement.classList.contains('fx-dog-on')) {
       stopTimers();
+      syncModalPerch();
       return;
     }
     if (!lastText) {
@@ -667,6 +870,12 @@ function init() {
         if (items.length > 0) hnPool = items;
       });
     }
+    if (lang === 'uk' && uaPool.length === 0 && !readCache(UA_CACHE_KEY).hit) {
+      void fetchUaTechNews(root.dataset.uaNewsUrl).then((items) => {
+        if (items.length > 0) uaPool = items;
+      });
+    }
+    syncModalPerch();
   };
 
   const openModal = () => {
@@ -686,6 +895,7 @@ function init() {
       return;
     }
     if (target.closest('[data-dog-hide]')) {
+      if (root.classList.contains('is-modal-perched')) return;
       setDogEnabled(false);
       return;
     }
@@ -706,6 +916,13 @@ function init() {
       return;
     }
     if (target.closest('[data-dog-sprite]')) {
+      if (root.classList.contains('is-modal-perched')) {
+        const emotes = PERCH_EMOTES[lang];
+        playAnim('speak', 650);
+        showEmote(emotes[Math.floor(Math.random() * emotes.length)], 0, 1200);
+        resetIdleTimer();
+        return;
+      }
       const isTouch = matchMedia('(hover: none)').matches;
       if (isTouch) showPowerControls();
       if (spriteEl?.dataset.anim === 'top-nap') {
@@ -785,6 +1002,13 @@ function init() {
     }
   };
 
+  const modalObserver = new MutationObserver(() => syncModalPerch());
+  for (const id of WATCHED_MODALS) {
+    const el = document.getElementById(id);
+    if (el) modalObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+  }
+  const onResize = () => syncModalPerch();
+
   root.addEventListener('click', onRootClick);
   bubbleEl?.addEventListener('pointerenter', onBubbleEnter);
   bubbleEl?.addEventListener('pointerleave', onBubbleLeave);
@@ -792,12 +1016,18 @@ function init() {
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('pointerdown', onDocPointerDown, { passive: true });
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
   window.addEventListener('kfolio:fx-change', onFxChange);
 
   onActivated();
 
   cleanup = () => {
     stopTimers();
+    clearModalResizeObs();
+    modalObserver.disconnect();
+    root.classList.remove('is-modal-perched', 'is-perch-tracking');
+    root.style.left = '';
+    root.style.top = '';
     root.removeEventListener('click', onRootClick);
     bubbleEl?.removeEventListener('pointerenter', onBubbleEnter);
     bubbleEl?.removeEventListener('pointerleave', onBubbleLeave);
@@ -805,6 +1035,7 @@ function init() {
     document.removeEventListener('keydown', onKeyDown);
     document.removeEventListener('pointerdown', onDocPointerDown);
     window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', onResize);
     window.removeEventListener('kfolio:fx-change', onFxChange);
   };
 }

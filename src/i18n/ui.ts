@@ -195,9 +195,11 @@ const en = {
   'dog.historyTitle': 'Assistant Log',
   'dog.clear': 'Clear',
   'dog.empty': 'No saved tips yet.',
-  'dog.hnDetails': 'Open on Hacker News',
+  'dog.openNews': 'Open article',
   'dog.badgeSite': 'SITE TIP',
   'dog.badgeHn': 'HACKER NEWS',
+  'dog.badgeDou': 'DOU.UA',
+  'dog.badgeDevua': 'DEV.UA',
 } as const;
 
 export type UiKey = keyof typeof en;
@@ -384,9 +386,11 @@ const uk: Record<UiKey, string> = {
   'dog.historyTitle': 'Журнал підказок',
   'dog.clear': 'Очистити',
   'dog.empty': 'Збережених підказок ще немає.',
-  'dog.hnDetails': 'Перейти на Hacker News',
+  'dog.openNews': 'Перейти до новини',
   'dog.badgeSite': 'ПОРАДА',
   'dog.badgeHn': 'HACKER NEWS',
+  'dog.badgeDou': 'DOU.UA',
+  'dog.badgeDevua': 'DEV.UA',
 };
 
 const ui: Record<Lang, Record<UiKey, string>> = { en, uk };

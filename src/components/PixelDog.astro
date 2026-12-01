@@ -1,6 +1,6 @@
 ---
 import { useT } from '@/i18n/ui';
-import type { Lang } from '@/lib/site';
+import { url, type Lang } from '@/lib/site';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -19,9 +19,11 @@ const pack = (l: Lang) => {
     historyTitle: tr('dog.historyTitle'),
     clear: tr('dog.clear'),
     empty: tr('dog.empty'),
-    hnDetails: tr('dog.hnDetails'),
+    openNews: tr('dog.openNews'),
     badgeSite: tr('dog.badgeSite'),
     badgeHn: tr('dog.badgeHn'),
+    badgeDou: tr('dog.badgeDou'),
+    badgeDevua: tr('dog.badgeDevua'),
   });
 };
 ---
@@ -30,11 +32,14 @@ const pack = (l: Lang) => {
   class="dog-widget"
   data-pixel-dog
   data-lang={lang}
+  data-ua-news-url={url('api/ua-news.json')}
   data-i18n-en={pack('en')}
   data-i18n-uk={pack('uk')}
   data-badge-site={t('dog.badgeSite')}
   data-badge-hn={t('dog.badgeHn')}
-  data-hn-details={t('dog.hnDetails')}
+  data-badge-dou={t('dog.badgeDou')}
+  data-badge-devua={t('dog.badgeDevua')}
+  data-open-news={t('dog.openNews')}
   data-empty={t('dog.empty')}
 >
   <!-- Compact collapsed launcher (shown when html:not(.fx-dog-on)) -->
@@ -76,10 +81,17 @@ const pack = (l: Lang) => {
 
       <p class="dog-text" data-dog-text></p>
 
-      <details class="dog-hn-details" data-dog-details hidden>
-        <summary>{t('dog.hnDetails')}</summary>
-        <a href="https://news.ycombinator.com" target="_blank" rel="noopener noreferrer" data-dog-link></a>
-      </details>
+      <a
+        class="dog-source-link"
+        href="https://news.ycombinator.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-dog-link
+        hidden
+      >
+        <span data-dog-link-label>{t('dog.openNews')}</span>
+        <Icon name="external-link" size={11} />
+      </a>
 
       <div class="dog-actions">
         <button type="button" class="dog-action-btn" data-dog-next>{t('dog.next')}</button>
@@ -115,69 +127,131 @@ const pack = (l: Lang) => {
         aria-label={t('dog.history')}
       >
       <svg viewBox="0 0 16 16" width="48" height="48" shape-rendering="crispEdges" aria-hidden="true" class="dog-svg">
-        <!-- Tail -->
-        <g class="dog-tail">
-          <rect x="11" y="11" width="1" height="1" fill="#e6a23c" />
-          <rect x="12" y="10" width="1" height="1" fill="#e6a23c" />
-          <rect x="13" y="9" width="1" height="1" fill="#c87f1e" />
-        </g>
+        <g class="dog-pose-front">
+          <!-- Tail -->
+          <g class="dog-tail">
+            <rect x="11" y="11" width="1" height="1" fill="#e6a23c" />
+            <rect x="12" y="10" width="1" height="1" fill="#e6a23c" />
+            <rect x="13" y="9" width="1" height="1" fill="#c87f1e" />
+          </g>
 
-        <!-- Body -->
-        <rect x="4" y="8" width="7" height="5" fill="#e6a23c" />
-        <rect x="6" y="8" width="3" height="4" fill="#fff3d6" />
-        <!-- Collar -->
-        <rect x="5" y="7" width="5" height="1" fill="var(--accent-blue, #58a6ff)" />
+          <!-- Body -->
+          <rect x="4" y="8" width="7" height="5" fill="#e6a23c" />
+          <rect x="6" y="8" width="3" height="4" fill="#fff3d6" />
+          <!-- Collar -->
+          <rect x="5" y="7" width="5" height="1" fill="var(--accent-blue, #58a6ff)" />
 
-        <!-- Paws -->
-        <g class="dog-paws">
-          <rect class="dog-paw-l" x="4" y="13" width="2" height="1" fill="#fff3d6" />
-          <rect class="dog-paw-r" x="9" y="13" width="2" height="1" fill="#fff3d6" />
-          <!-- Winter socks (visible in seasonal-winter when outfit includes socks) -->
-          <g class="dog-winter-socks">
-            <rect class="dog-paw-l" x="4" y="12" width="2" height="1" fill="#f8fafc" />
-            <rect class="dog-paw-l" x="4" y="13" width="2" height="1" fill="#ef4444" />
-            <rect class="dog-paw-r" x="9" y="12" width="2" height="1" fill="#f8fafc" />
-            <rect class="dog-paw-r" x="9" y="13" width="2" height="1" fill="#ef4444" />
+          <!-- Paws -->
+          <g class="dog-paws">
+            <rect class="dog-paw-l" x="4" y="13" width="2" height="1" fill="#fff3d6" />
+            <rect class="dog-paw-r" x="9" y="13" width="2" height="1" fill="#fff3d6" />
+            <!-- Winter socks (visible in seasonal-winter when outfit includes socks) -->
+            <g class="dog-winter-socks">
+              <rect class="dog-paw-l" x="4" y="12" width="2" height="1" fill="#f8fafc" />
+              <rect class="dog-paw-l" x="4" y="13" width="2" height="1" fill="#ef4444" />
+              <rect class="dog-paw-r" x="9" y="12" width="2" height="1" fill="#f8fafc" />
+              <rect class="dog-paw-r" x="9" y="13" width="2" height="1" fill="#ef4444" />
+            </g>
+          </g>
+
+          <!-- Scratching / marking hind leg -->
+          <g class="dog-scratch-leg">
+            <rect x="2" y="10" width="2" height="2" fill="#c87f1e" />
+            <rect x="2" y="9" width="1" height="1" fill="#fff3d6" />
+          </g>
+
+          <!-- Playful pixel puddle (visible only during top-mark) -->
+          <g class="dog-mark-drop">
+            <rect x="1" y="13" width="2" height="1" fill="var(--accent-gold)" />
+            <rect x="0" y="14" width="3" height="1" fill="var(--accent-blue, #58a6ff)" />
+          </g>
+
+          <!-- Head group (tilts during scratch, bobs on walk/speak) -->
+          <g class="dog-head">
+            <!-- Floppy ears -->
+            <g class="dog-ears">
+              <rect x="3" y="2" width="1" height="5" fill="#c87f1e" />
+              <rect x="2" y="3" width="1" height="4" fill="#c87f1e" />
+              <rect x="11" y="2" width="1" height="5" fill="#c87f1e" />
+              <rect x="12" y="3" width="1" height="4" fill="#c87f1e" />
+            </g>
+            <!-- Head base -->
+            <rect x="4" y="2" width="7" height="5" fill="#e6a23c" />
+            <rect x="5" y="1" width="5" height="1" fill="#e6a23c" />
+            <!-- Eyes -->
+            <g class="dog-eyes">
+              <rect x="5" y="4" width="1" height="1" fill="#1b1f24" />
+              <rect x="9" y="4" width="1" height="1" fill="#1b1f24" />
+            </g>
+            <!-- Snout & nose -->
+            <rect x="6" y="5" width="3" height="2" fill="#fff3d6" />
+            <rect x="7" y="5" width="1" height="1" fill="#1b1f24" />
+            <!-- Winter beanie (visible in seasonal-winter when outfit includes hat) -->
+            <g class="dog-winter-hat">
+              <rect x="7" y="0" width="2" height="1" fill="#f8fafc" />
+              <rect x="5" y="1" width="5" height="1" fill="#ef4444" />
+              <rect x="4" y="2" width="7" height="1" fill="#f8fafc" />
+            </g>
           </g>
         </g>
 
-        <!-- Scratching / marking hind leg -->
-        <g class="dog-scratch-leg">
-          <rect x="2" y="10" width="2" height="2" fill="#c87f1e" />
-          <rect x="2" y="9" width="1" height="1" fill="#fff3d6" />
-        </g>
-
-        <!-- Playful pixel puddle (visible only during top-mark) -->
-        <g class="dog-mark-drop">
-          <rect x="1" y="13" width="2" height="1" fill="var(--accent-gold)" />
-          <rect x="0" y="14" width="3" height="1" fill="var(--accent-blue, #58a6ff)" />
-        </g>
-
-        <!-- Head group (tilts during scratch, bobs on walk/speak) -->
-        <g class="dog-head">
-          <!-- Floppy ears -->
-          <g class="dog-ears">
-            <rect x="3" y="2" width="1" height="5" fill="#c87f1e" />
-            <rect x="2" y="3" width="1" height="4" fill="#c87f1e" />
-            <rect x="11" y="2" width="1" height="5" fill="#c87f1e" />
-            <rect x="12" y="3" width="1" height="4" fill="#c87f1e" />
+        <!-- Side profile (visible while walking / leaping) -->
+        <g class="dog-pose-side">
+          <g class="dog-tail">
+            <rect x="12" y="8" width="1" height="1" fill="#e6a23c" />
+            <rect x="13" y="7" width="1" height="1" fill="#e6a23c" />
+            <rect x="14" y="6" width="1" height="1" fill="#c87f1e" />
           </g>
-          <!-- Head base -->
-          <rect x="4" y="2" width="7" height="5" fill="#e6a23c" />
-          <rect x="5" y="1" width="5" height="1" fill="#e6a23c" />
-          <!-- Eyes -->
-          <g class="dog-eyes">
-            <rect x="5" y="4" width="1" height="1" fill="#1b1f24" />
-            <rect x="9" y="4" width="1" height="1" fill="#1b1f24" />
+
+          <rect x="5" y="8" width="8" height="4" fill="#e6a23c" />
+          <rect x="5" y="9" width="1" height="2" fill="#fff3d6" />
+          <rect x="6" y="11" width="5" height="1" fill="#fff3d6" />
+          <rect x="4" y="7" width="3" height="1" fill="var(--accent-blue, #58a6ff)" />
+
+          <g class="dog-side-leg-a">
+            <rect x="5" y="12" width="1" height="1" fill="#e6a23c" />
+            <rect x="4" y="13" width="2" height="1" fill="#fff3d6" />
+            <rect x="9" y="12" width="1" height="1" fill="#c87f1e" />
+            <rect x="9" y="13" width="1" height="1" fill="#fff3d6" />
+            <g class="dog-winter-socks">
+              <rect x="5" y="12" width="1" height="1" fill="#f8fafc" />
+              <rect x="4" y="13" width="2" height="1" fill="#ef4444" />
+              <rect x="9" y="12" width="1" height="1" fill="#f8fafc" />
+              <rect x="9" y="13" width="1" height="1" fill="#ef4444" />
+            </g>
           </g>
-          <!-- Snout & nose -->
-          <rect x="6" y="5" width="3" height="2" fill="#fff3d6" />
-          <rect x="7" y="5" width="1" height="1" fill="#1b1f24" />
-          <!-- Winter beanie (visible in seasonal-winter when outfit includes hat) -->
-          <g class="dog-winter-hat">
-            <rect x="7" y="0" width="2" height="1" fill="#f8fafc" />
-            <rect x="5" y="1" width="5" height="1" fill="#ef4444" />
-            <rect x="4" y="2" width="7" height="1" fill="#f8fafc" />
+
+          <g class="dog-side-leg-b">
+            <rect x="7" y="12" width="1" height="1" fill="#c87f1e" />
+            <rect x="7" y="13" width="1" height="1" fill="#fff3d6" />
+            <rect x="12" y="12" width="1" height="1" fill="#e6a23c" />
+            <rect x="11" y="13" width="2" height="1" fill="#fff3d6" />
+            <g class="dog-winter-socks">
+              <rect x="7" y="12" width="1" height="1" fill="#f8fafc" />
+              <rect x="7" y="13" width="1" height="1" fill="#ef4444" />
+              <rect x="12" y="12" width="1" height="1" fill="#f8fafc" />
+              <rect x="11" y="13" width="2" height="1" fill="#ef4444" />
+            </g>
+          </g>
+
+          <g class="dog-head">
+            <rect x="3" y="2" width="5" height="5" fill="#e6a23c" />
+            <rect x="4" y="1" width="3" height="1" fill="#e6a23c" />
+            <rect x="1" y="4" width="2" height="3" fill="#fff3d6" />
+            <rect x="3" y="5" width="1" height="2" fill="#fff3d6" />
+            <rect x="1" y="4" width="1" height="1" fill="#1b1f24" />
+            <g class="dog-eyes">
+              <rect x="4" y="3" width="1" height="1" fill="#1b1f24" />
+            </g>
+            <g class="dog-ears">
+              <rect x="6" y="3" width="2" height="4" fill="#c87f1e" />
+              <rect x="7" y="4" width="1" height="3" fill="#c87f1e" />
+            </g>
+            <g class="dog-winter-hat">
+              <rect x="5" y="0" width="2" height="1" fill="#f8fafc" />
+              <rect x="4" y="1" width="4" height="1" fill="#ef4444" />
+              <rect x="3" y="2" width="5" height="1" fill="#f8fafc" />
+            </g>
           </g>
         </g>
       </svg>
@@ -248,6 +322,110 @@ const pack = (l: Lang) => {
     visibility: hidden;
     pointer-events: none !important;
     transition: opacity 0.12s ease;
+  }
+
+  .dog-widget.is-modal-perched {
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    transition: none;
+    z-index: 260;
+    align-items: flex-end;
+  }
+
+  .dog-widget.is-modal-perched.is-perch-tracking {
+    transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1), left 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .dog-widget.is-modal-perched .dog-bubble {
+    display: none !important;
+  }
+
+  .dog-widget.is-modal-perched .dog-power-btn {
+    display: none !important;
+  }
+
+  .dog-pose-side {
+    display: none;
+  }
+
+  .dog-pose-side .dog-tail {
+    transform-origin: 12px 8px;
+  }
+
+  .dog-pose-side .dog-eyes {
+    transform-origin: 4.5px 3.5px;
+  }
+
+  .dog-pose-side .dog-head {
+    transform-origin: 5px 5px;
+  }
+
+  .dog-sprite-btn[data-anim='walk'] .dog-pose-front,
+  .dog-sprite-btn[data-anim='top-boop'] .dog-pose-front,
+  .dog-sprite-btn[data-anim='roam-left'] .dog-pose-front,
+  .dog-sprite-btn[data-anim='roam-right'] .dog-pose-front,
+  .wizard-dog-sprite-btn[data-anim='walk'] .dog-pose-front,
+  .wizard-dog-courier .dog-pose-front {
+    display: none;
+  }
+
+  .dog-sprite-btn[data-anim='walk'] .dog-pose-side,
+  .dog-sprite-btn[data-anim='top-boop'] .dog-pose-side,
+  .dog-sprite-btn[data-anim='roam-left'] .dog-pose-side,
+  .dog-sprite-btn[data-anim='roam-right'] .dog-pose-side,
+  .wizard-dog-sprite-btn[data-anim='walk'] .dog-pose-side,
+  .wizard-dog-courier .dog-pose-side {
+    display: inline;
+  }
+
+  .dog-sprite-btn[data-anim='roam-left'] .dog-svg {
+    transform: scaleX(1);
+  }
+
+  .dog-sprite-btn[data-anim='roam-right'] .dog-svg {
+    transform: scaleX(-1);
+  }
+
+  .dog-sprite-btn[data-anim='roam-left'] .dog-side-leg-a,
+  .dog-sprite-btn[data-anim='roam-right'] .dog-side-leg-a {
+    animation: dog-side-stride-a 0.22s steps(2, end) infinite;
+  }
+
+  .dog-sprite-btn[data-anim='roam-left'] .dog-side-leg-b,
+  .dog-sprite-btn[data-anim='roam-right'] .dog-side-leg-b {
+    animation: dog-side-stride-b 0.22s steps(2, end) infinite 0.11s;
+  }
+
+  .dog-sprite-btn[data-anim='roam-left'] .dog-paw-l,
+  .dog-sprite-btn[data-anim='roam-right'] .dog-paw-l {
+    animation: dog-paw-step 0.22s steps(2, end) infinite;
+  }
+
+  .dog-sprite-btn[data-anim='roam-left'] .dog-paw-r,
+  .dog-sprite-btn[data-anim='roam-right'] .dog-paw-r {
+    animation: dog-paw-step 0.22s steps(2, end) infinite 0.11s;
+  }
+
+  .dog-sprite-btn[data-anim='roam-left'] .dog-head,
+  .dog-sprite-btn[data-anim='roam-right'] .dog-head {
+    animation: dog-walk-bob 0.22s steps(2, end) infinite;
+  }
+
+  .wizard-dog-sprite-btn[data-anim='walk'] .dog-side-leg-a {
+    animation: dog-side-stride-a 0.22s steps(2, end) infinite;
+  }
+
+  .wizard-dog-sprite-btn[data-anim='walk'] .dog-side-leg-b {
+    animation: dog-side-stride-b 0.22s steps(2, end) infinite 0.11s;
+  }
+
+  .wizard-dog-courier .dog-side-leg-a {
+    animation: dog-side-stride-a 0.18s steps(2, end) infinite;
+  }
+
+  .wizard-dog-courier .dog-side-leg-b {
+    animation: dog-side-stride-b 0.18s steps(2, end) infinite 0.09s;
   }
 
   .dog-launcher,
@@ -473,25 +651,31 @@ const pack = (l: Lang) => {
     word-break: break-word;
   }
 
-  .dog-hn-details {
+  .dog-source-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     margin-bottom: 8px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--tag-border);
+    background: var(--tag-bg);
+    color: var(--accent-gold);
+    font-family: var(--font-mono);
     font-size: 11px;
-    color: var(--text-muted);
-  }
-
-  .dog-hn-details summary {
-    cursor: pointer;
-    color: var(--accent-amber);
     font-weight: 600;
-    user-select: none;
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
   }
 
-  .dog-hn-details a {
-    display: inline-block;
-    margin-top: 4px;
-    color: var(--accent-blue, var(--accent-gold));
-    text-decoration: underline;
-    word-break: break-all;
+  .dog-source-link[hidden] {
+    display: none;
+  }
+
+  .dog-source-link:hover {
+    border-color: var(--accent-gold);
+    color: var(--text-white);
+    background: color-mix(in srgb, var(--accent-gold) 18%, var(--tag-bg));
   }
 
   .dog-actions {
@@ -617,8 +801,16 @@ const pack = (l: Lang) => {
     animation: dog-paw-step 0.32s steps(2, end) infinite 0.16s;
   }
 
+  .dog-sprite-btn[data-anim='walk'] .dog-side-leg-a {
+    animation: dog-side-stride-a 0.48s steps(2, end) infinite;
+  }
+
+  .dog-sprite-btn[data-anim='walk'] .dog-side-leg-b {
+    animation: dog-side-stride-b 0.48s steps(2, end) infinite 0.24s;
+  }
+
   .dog-sprite-btn[data-anim='walk'] .dog-head {
-    animation: dog-walk-bob 0.32s steps(2, end) infinite;
+    animation: dog-walk-bob 0.48s steps(2, end) infinite;
   }
 
   /* Back-to-top button interaction: run right, jump-boop or mark, return */
@@ -636,6 +828,14 @@ const pack = (l: Lang) => {
 
   .dog-sprite-btn[data-anim='top-boop'] .dog-paw-r {
     animation: dog-paw-step 0.28s steps(2, end) infinite 0.14s;
+  }
+
+  .dog-sprite-btn[data-anim='top-boop'] .dog-side-leg-a {
+    animation: dog-side-stride-a 0.38s steps(2, end) infinite;
+  }
+
+  .dog-sprite-btn[data-anim='top-boop'] .dog-side-leg-b {
+    animation: dog-side-stride-b 0.38s steps(2, end) infinite 0.19s;
   }
 
   .dog-sprite-btn[data-anim='top-mark'] {
@@ -764,6 +964,16 @@ const pack = (l: Lang) => {
     50% { transform: translateY(-1px); }
   }
 
+  @keyframes dog-side-stride-a {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-0.75px, -0.75px); }
+  }
+
+  @keyframes dog-side-stride-b {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(0.75px, -0.75px); }
+  }
+
   @keyframes dog-walk-bob {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-1px); }
@@ -788,9 +998,15 @@ const pack = (l: Lang) => {
   html.fx-reduced .dog-sprite-btn,
   html.fx-reduced .dog-paw-l,
   html.fx-reduced .dog-paw-r,
+  html.fx-reduced .dog-side-leg-a,
+  html.fx-reduced .dog-side-leg-b,
   html.fx-reduced .dog-svg,
   html.fx-reduced .dog-bubble.is-popping {
     animation: none !important;
+  }
+
+  html.fx-reduced .dog-widget.is-modal-perched.is-perch-tracking {
+    transition: none !important;
   }
 
   .dog-history-dialog {
@@ -824,21 +1040,8 @@ const pack = (l: Lang) => {
     color: var(--text-main);
   }
 
-  .dog-history-item details {
-    margin-top: 6px;
-    font-size: 11px;
-  }
-
-  .dog-history-item summary {
-    cursor: pointer;
-    color: var(--accent-amber);
-  }
-
-  .dog-history-item a {
-    display: inline-block;
-    margin-top: 4px;
-    color: var(--accent-blue, var(--accent-gold));
-    word-break: break-all;
+  .dog-history-item .dog-source-link {
+    margin: 8px 0 0;
   }
 
   .dog-history-footer {

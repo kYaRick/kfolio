@@ -57,51 +57,113 @@ const t = useT(lang);
               aria-label={t('wizard.dogGreeting')}
             >
               <svg viewBox="0 0 16 16" width="44" height="44" shape-rendering="crispEdges" aria-hidden="true" class="dog-svg wizard-dog-svg">
-                <!-- Tail -->
-                <g class="dog-tail">
-                  <rect x="11" y="11" width="1" height="1" fill="#e6a23c" />
-                  <rect x="12" y="10" width="1" height="1" fill="#e6a23c" />
-                  <rect x="13" y="9" width="1" height="1" fill="#c87f1e" />
-                </g>
+                <g class="dog-pose-front">
+                  <!-- Tail -->
+                  <g class="dog-tail">
+                    <rect x="11" y="11" width="1" height="1" fill="#e6a23c" />
+                    <rect x="12" y="10" width="1" height="1" fill="#e6a23c" />
+                    <rect x="13" y="9" width="1" height="1" fill="#c87f1e" />
+                  </g>
 
-                <!-- Body -->
-                <rect x="4" y="8" width="7" height="5" fill="#e6a23c" />
-                <rect x="6" y="8" width="3" height="4" fill="#fff3d6" />
-                <!-- Collar -->
-                <rect x="5" y="7" width="5" height="1" fill="var(--accent-blue, #58a6ff)" />
+                  <!-- Body -->
+                  <rect x="4" y="8" width="7" height="5" fill="#e6a23c" />
+                  <rect x="6" y="8" width="3" height="4" fill="#fff3d6" />
+                  <!-- Collar -->
+                  <rect x="5" y="7" width="5" height="1" fill="var(--accent-blue, #58a6ff)" />
 
-                <!-- Paws & Winter Socks -->
-                <g class="dog-paws">
-                  <rect class="dog-paw-l" x="4" y="13" width="2" height="1" fill="#fff3d6" />
-                  <rect class="dog-paw-r" x="9" y="13" width="2" height="1" fill="#fff3d6" />
-                  <g class="dog-winter-socks">
-                    <rect class="dog-paw-l" x="4" y="12" width="2" height="1" fill="#f8fafc" />
-                    <rect class="dog-paw-l" x="4" y="13" width="2" height="1" fill="#ef4444" />
-                    <rect class="dog-paw-r" x="9" y="12" width="2" height="1" fill="#f8fafc" />
-                    <rect class="dog-paw-r" x="9" y="13" width="2" height="1" fill="#ef4444" />
+                  <!-- Paws & Winter Socks -->
+                  <g class="dog-paws">
+                    <rect class="dog-paw-l" x="4" y="13" width="2" height="1" fill="#fff3d6" />
+                    <rect class="dog-paw-r" x="9" y="13" width="2" height="1" fill="#fff3d6" />
+                    <g class="dog-winter-socks">
+                      <rect class="dog-paw-l" x="4" y="12" width="2" height="1" fill="#f8fafc" />
+                      <rect class="dog-paw-l" x="4" y="13" width="2" height="1" fill="#ef4444" />
+                      <rect class="dog-paw-r" x="9" y="12" width="2" height="1" fill="#f8fafc" />
+                      <rect class="dog-paw-r" x="9" y="13" width="2" height="1" fill="#ef4444" />
+                    </g>
+                  </g>
+
+                  <!-- Head & Winter Hat -->
+                  <g class="dog-head">
+                    <g class="dog-ears">
+                      <rect x="3" y="2" width="1" height="5" fill="#c87f1e" />
+                      <rect x="2" y="3" width="1" height="4" fill="#c87f1e" />
+                      <rect x="11" y="2" width="1" height="5" fill="#c87f1e" />
+                      <rect x="12" y="3" width="1" height="4" fill="#c87f1e" />
+                    </g>
+                    <rect x="4" y="2" width="7" height="5" fill="#e6a23c" />
+                    <rect x="5" y="1" width="5" height="1" fill="#e6a23c" />
+                    <g class="dog-eyes">
+                      <rect x="5" y="4" width="1" height="1" fill="#1b1f24" />
+                      <rect x="9" y="4" width="1" height="1" fill="#1b1f24" />
+                    </g>
+                    <rect x="6" y="5" width="3" height="2" fill="#fff3d6" />
+                    <rect x="7" y="5" width="1" height="1" fill="#1b1f24" />
+                    <g class="dog-winter-hat">
+                      <rect x="7" y="0" width="2" height="1" fill="#f8fafc" />
+                      <rect x="5" y="1" width="5" height="1" fill="#ef4444" />
+                      <rect x="4" y="2" width="7" height="1" fill="#f8fafc" />
+                    </g>
                   </g>
                 </g>
 
-                <!-- Head & Winter Hat -->
-                <g class="dog-head">
-                  <g class="dog-ears">
-                    <rect x="3" y="2" width="1" height="5" fill="#c87f1e" />
-                    <rect x="2" y="3" width="1" height="4" fill="#c87f1e" />
-                    <rect x="11" y="2" width="1" height="5" fill="#c87f1e" />
-                    <rect x="12" y="3" width="1" height="4" fill="#c87f1e" />
+                <!-- Side profile (visible while running / leaping) -->
+                <g class="dog-pose-side">
+                  <g class="dog-tail">
+                    <rect x="12" y="8" width="1" height="1" fill="#e6a23c" />
+                    <rect x="13" y="7" width="1" height="1" fill="#e6a23c" />
+                    <rect x="14" y="6" width="1" height="1" fill="#c87f1e" />
                   </g>
-                  <rect x="4" y="2" width="7" height="5" fill="#e6a23c" />
-                  <rect x="5" y="1" width="5" height="1" fill="#e6a23c" />
-                  <g class="dog-eyes">
-                    <rect x="5" y="4" width="1" height="1" fill="#1b1f24" />
-                    <rect x="9" y="4" width="1" height="1" fill="#1b1f24" />
+
+                  <rect x="5" y="8" width="8" height="4" fill="#e6a23c" />
+                  <rect x="5" y="9" width="1" height="2" fill="#fff3d6" />
+                  <rect x="6" y="11" width="5" height="1" fill="#fff3d6" />
+                  <rect x="4" y="7" width="3" height="1" fill="var(--accent-blue, #58a6ff)" />
+
+                  <g class="dog-side-leg-a">
+                    <rect x="5" y="12" width="1" height="1" fill="#e6a23c" />
+                    <rect x="4" y="13" width="2" height="1" fill="#fff3d6" />
+                    <rect x="9" y="12" width="1" height="1" fill="#c87f1e" />
+                    <rect x="9" y="13" width="1" height="1" fill="#fff3d6" />
+                    <g class="dog-winter-socks">
+                      <rect x="5" y="12" width="1" height="1" fill="#f8fafc" />
+                      <rect x="4" y="13" width="2" height="1" fill="#ef4444" />
+                      <rect x="9" y="12" width="1" height="1" fill="#f8fafc" />
+                      <rect x="9" y="13" width="1" height="1" fill="#ef4444" />
+                    </g>
                   </g>
-                  <rect x="6" y="5" width="3" height="2" fill="#fff3d6" />
-                  <rect x="7" y="5" width="1" height="1" fill="#1b1f24" />
-                  <g class="dog-winter-hat">
-                    <rect x="7" y="0" width="2" height="1" fill="#f8fafc" />
-                    <rect x="5" y="1" width="5" height="1" fill="#ef4444" />
-                    <rect x="4" y="2" width="7" height="1" fill="#f8fafc" />
+
+                  <g class="dog-side-leg-b">
+                    <rect x="7" y="12" width="1" height="1" fill="#c87f1e" />
+                    <rect x="7" y="13" width="1" height="1" fill="#fff3d6" />
+                    <rect x="12" y="12" width="1" height="1" fill="#e6a23c" />
+                    <rect x="11" y="13" width="2" height="1" fill="#fff3d6" />
+                    <g class="dog-winter-socks">
+                      <rect x="7" y="12" width="1" height="1" fill="#f8fafc" />
+                      <rect x="7" y="13" width="1" height="1" fill="#ef4444" />
+                      <rect x="12" y="12" width="1" height="1" fill="#f8fafc" />
+                      <rect x="11" y="13" width="2" height="1" fill="#ef4444" />
+                    </g>
+                  </g>
+
+                  <g class="dog-head">
+                    <rect x="3" y="2" width="5" height="5" fill="#e6a23c" />
+                    <rect x="4" y="1" width="3" height="1" fill="#e6a23c" />
+                    <rect x="1" y="4" width="2" height="3" fill="#fff3d6" />
+                    <rect x="3" y="5" width="1" height="2" fill="#fff3d6" />
+                    <rect x="1" y="4" width="1" height="1" fill="#1b1f24" />
+                    <g class="dog-eyes">
+                      <rect x="4" y="3" width="1" height="1" fill="#1b1f24" />
+                    </g>
+                    <g class="dog-ears">
+                      <rect x="6" y="3" width="2" height="4" fill="#c87f1e" />
+                      <rect x="7" y="4" width="1" height="3" fill="#c87f1e" />
+                    </g>
+                    <g class="dog-winter-hat">
+                      <rect x="5" y="0" width="2" height="1" fill="#f8fafc" />
+                      <rect x="4" y="1" width="4" height="1" fill="#ef4444" />
+                      <rect x="3" y="2" width="5" height="1" fill="#f8fafc" />
+                    </g>
                   </g>
                 </g>
               </svg>

@@ -1,6 +1,7 @@
 ---
 import { useT } from '@/i18n/ui';
 import { url, type Lang } from '@/lib/site';
+import pkg from '../../package.json';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -35,7 +36,7 @@ const t = useT(lang);
         </div>
         <div>
           <h2 style="font-size: 1.2rem; color: var(--text-white); margin: 0;">{t('about.heading')}</h2>
-          <span style="font-size: 11px; color: var(--accent-amber);">Version 2.0.0 (Release)</span>
+          <span style="font-size: 11px; color: var(--accent-amber);">Version {pkg.version} (Release)</span>
         </div>
       </div>
 
@@ -46,7 +47,7 @@ const t = useT(lang);
       <div class="key-value-list" style="background: var(--bg-subtle); padding: 0.85rem; border-radius: 6px; border: 1px solid var(--border-subtle);">
         <div class="kv-row">
           <span class="kv-key">Engine:</span>
-          <span class="kv-value">Astro 5.x (Content Layer)</span>
+          <span class="kv-value">Astro 7.x (Content Layer)</span>
         </div>
         <div class="kv-row">
           <span class="kv-key">Typing:</span>

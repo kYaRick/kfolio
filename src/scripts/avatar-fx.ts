@@ -11,7 +11,7 @@ type Mode = 'pixel' | 'halftone' | 'frost';
 
 const PITCH = 7; // CSS px per mosaic cell (small avatars use a finer grid)
 const INTRO_MS = 900;
-const FROST_INTRO_MS = 2600;
+const FROST_INTRO_MS = 3400;
 const BRUSH = 30; // CSS px wipe radius
 const REFOG_DELAY_MS = 2500; // the glass stays clear for a moment after the last wipe
 const REFOG_MS = 8000; // then the whole wiped area fogs up again as one, eased in and out
@@ -74,6 +74,37 @@ function easeOut(t: number) {
   return 1 - Math.pow(1 - t, 3);
 }
 
+function hash2(ix: number, iy: number): number {
+  const n = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function valueNoise(x: number, y: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = smooth(x - ix);
+  const fy = smooth(y - iy);
+  const a = hash2(ix, iy);
+  const b = hash2(ix + 1, iy);
+  const c = hash2(ix, iy + 1);
+  const d = hash2(ix + 1, iy + 1);
+  return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+}
+
+function fbm(x: number, y: number): number {
+  let sum = 0;
+  let amp = 0.55;
+  let freq = 1;
+  let norm = 0;
+  for (let i = 0; i < 3; i++) {
+    sum += valueNoise(x * freq, y * freq) * amp;
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2.05;
+  }
+  return sum / norm;
+}
+
 class AvatarFx {
   private ctx: CanvasRenderingContext2D;
   private w = 0;
@@ -84,6 +115,10 @@ class AvatarFx {
   private fog: HTMLCanvasElement | null = null;
   /** Frost: alpha = how much of the glass is wiped clear. */
   private mask: HTMLCanvasElement | null = null;
+  private introGrid = 48;
+  private introMap: Float32Array | null = null;
+  private introMask: HTMLCanvasElement | null = null;
+  private introImg: ImageData | null = null;
   /** Frost: progress (0..1) of the current fog-up; the whole wiped area fogs up together. */
   private refog = 0;
   private last: { x: number; y: number } | null = null;
@@ -162,11 +197,11 @@ class AvatarFx {
       this.refog = 0;
       if (intro && !reducedMotion()) {
         this.introDone = false;
+        this.introMap = this.buildFrostMap();
         const start = performance.now();
         const stepFrost = (now: number) => {
           const t = Math.min(1, (now - start) / FROST_INTRO_MS);
-          const p = easeOut(t);
-          this.drawFrostIntro(p);
+          this.drawFrostIntro(smooth(t));
           if (t < 1) {
             this.raf = requestAnimationFrame(stepFrost);
           } else {
@@ -324,43 +359,89 @@ class AvatarFx {
     return c;
   }
 
-  /** Frost creeps inward from outer edges and corners toward the center as `p` goes 0..1. */
-  private drawFrostIntro(p: number) {
-    if (!this.fog) return;
-    const ctx = this.ctx;
-    const cx = this.w / 2;
-    const cy = this.h / 2;
-    const maxR = Math.hypot(this.w, this.h) * 0.62;
-    const clearR = maxR * (1 - p);
-    const soft = Math.max(20, this.w * 0.16);
-    const r0 = Math.max(0, clearR - soft * 0.5);
-    const r1 = Math.max(0.5, clearR + soft * 0.5);
+  /** Build a 2D organic threshold map so frost clouds mist up the glass without harsh geometric rings. */
+  private buildFrostMap(): Float32Array {
+    const size = this.introGrid;
+    const map = new Float32Array(size * size);
+    const mask = document.createElement('canvas');
+    mask.width = size;
+    mask.height = size;
+    const mctx = mask.getContext('2d')!;
+    this.introMask = mask;
+    this.introImg = mctx.createImageData(size, size);
 
+    for (let y = 0; y < size; y++) {
+      const ny = (y / (size - 1)) * 2 - 1;
+      for (let x = 0; x < size; x++) {
+        const nx = (x / (size - 1)) * 2 - 1;
+        // Cold frame/corner chill bias + organic condensation patches
+        const edgeChill = 1 - Math.min(1, 0.55 * Math.hypot(nx, ny) + 0.45 * Math.max(Math.abs(nx), Math.abs(ny)));
+        const cloud = fbm((x / size) * 4.2 + 3.1, (y / size) * 4.2 + 7.4);
+        const threshold = 0.62 * cloud + 0.38 * edgeChill;
+        map[y * size + x] = Math.min(0.96, Math.max(0.04, threshold));
+      }
+    }
+    return map;
+  }
+
+  /** Organic gradual frost-up across the glass pane as `p` goes 0..1. */
+  private drawFrostIntro(p: number) {
+    if (!this.fog || !this.introMap || !this.introMask || !this.introImg) return;
+    const data = this.introImg.data;
+    const band = 0.44;
+    const baseHaze = smooth(p) * 0.28;
+
+    for (let i = 0; i < this.introMap.length; i++) {
+      const h = this.introMap[i];
+      const local = Math.min(1, Math.max(0, (p * (1 + band) - h) / band));
+      const patch = smooth(local);
+      const alpha = Math.min(1, baseHaze + (1 - baseHaze) * patch);
+      const idx = i * 4;
+      data[idx] = 255;
+      data[idx + 1] = 255;
+      data[idx + 2] = 255;
+      data[idx + 3] = Math.round(alpha * 255);
+    }
+
+    const mctx = this.introMask.getContext('2d')!;
+    mctx.putImageData(this.introImg, 0, 0);
+
+    const ctx = this.ctx;
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, this.w, this.h);
     ctx.drawImage(this.fog, 0, 0, this.w, this.h);
-
-    const g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.introMask, 0, 0, this.w, this.h);
     ctx.globalCompositeOperation = 'source-over';
   }
 
   private onMove = (e: PointerEvent) => {
     if (this.mode !== 'frost' || !this.mask) return;
-    if (!this.introDone) {
-      cancelAnimationFrame(this.raf);
-      this.introDone = true;
-    }
     const rect = this.box.getBoundingClientRect();
     const p = { x: e.clientX - rect.left, y: e.clientY - rect.top };
     const from = this.last ?? p;
     const m = this.mask.getContext('2d')!;
     m.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    if (!this.introDone) {
+      cancelAnimationFrame(this.raf);
+      this.introDone = true;
+      // Preserve still-unfrosted glass in `this.mask` so wiping mid-intro never snaps to 100% frost.
+      if (this.introMask) {
+        m.globalCompositeOperation = 'source-over';
+        m.globalAlpha = 1;
+        m.fillStyle = '#000';
+        m.fillRect(0, 0, this.w, this.h);
+        m.globalCompositeOperation = 'destination-out';
+        m.imageSmoothingEnabled = true;
+        m.imageSmoothingQuality = 'high';
+        m.drawImage(this.introMask, 0, 0, this.w, this.h);
+        m.globalCompositeOperation = 'source-over';
+      }
+    }
 
     // A fog-up was in progress: bake its current state into the mask, so the
     // old and the new wipes share one level and fog up together again.

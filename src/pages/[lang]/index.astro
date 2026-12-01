@@ -8,7 +8,6 @@ import ExperienceTimeline from '@/components/ExperienceTimeline.astro';
 import AspirationsCard from '@/components/AspirationsCard.astro';
 import HumorBioCard from '@/components/HumorBioCard.astro';
 import EducationLanguagesCard from '@/components/EducationLanguagesCard.astro';
-import RecentBlogPosts from '@/components/RecentBlogPosts.astro';
 import { langStaticPaths, type Lang } from '@/lib/site';
 
 export const getStaticPaths = langStaticPaths;
@@ -73,8 +72,6 @@ const cv = await getCv(lang);
         aspirations={cv.aspirations}
         lang={lang}
       />
-
-      <RecentBlogPosts lang={lang} />
     </section>
   </div>
 </TerminalLayout>
