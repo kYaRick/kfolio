@@ -242,6 +242,14 @@ const pack = (l: Lang) => {
     }
   }
 
+  html.wizard-dog-docked .dog-widget,
+  html.wizard-dog-docked .dog-widget * {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none !important;
+    transition: opacity 0.12s ease;
+  }
+
   .dog-launcher,
   .dog-stage {
     pointer-events: auto;

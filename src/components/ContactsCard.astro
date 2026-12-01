@@ -27,7 +27,7 @@ const t = useT(lang);
       <Icon name="mail" size={15} />
       <span>{t('contacts.title')}</span>
     </div>
-    <span style="font-size: 10px; color: var(--status-ok);">ONLINE</span>
+    <span class="print-hide-meta" style="font-size: 10px; color: var(--status-ok);">ONLINE</span>
   </div>
 
   <div class="key-value-list">
@@ -76,7 +76,7 @@ const t = useT(lang);
     </div>
 
     {contacts.bluesky && (
-      <div class="kv-row contact-endpoint-row">
+      <div class="kv-row contact-endpoint-row print-social-extra">
         <span class="kv-key">bluesky:</span>
         <div class="contact-value-group">
           <a href={`https://${contacts.bluesky}`} target="_blank" rel="noopener noreferrer">@kyarick.bsky.social</a>
@@ -89,7 +89,7 @@ const t = useT(lang);
     )}
 
     {contacts.instagram && (
-      <div class="kv-row contact-endpoint-row">
+      <div class="kv-row contact-endpoint-row print-social-extra">
         <span class="kv-key">instagram:</span>
         <div class="contact-value-group">
           <a href={`https://${contacts.instagram}`} target="_blank" rel="noopener noreferrer">@kYaRick</a>
