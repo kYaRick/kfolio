@@ -1,0 +1,416 @@
+---
+import { getEntry } from 'astro:content';
+import { useT } from '@/i18n/ui';
+import TerminalLayout from '@/layouts/TerminalLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { langStaticPaths, url, type Lang } from '@/lib/site';
+
+export const getStaticPaths = langStaticPaths;
+
+const { lang } = Astro.params as { lang: Lang };
+const entry = await getEntry('lab', lang);
+if (!entry) throw new Error(`Lab entry for language '${lang}' not found.`);
+
+const lab = entry.data;
+const t = useT(lang);
+
+const neofetchRows = [
+  { key: 'Host', value: lab.neofetch.host },
+  { key: 'OS', value: lab.neofetch.os },
+  { key: 'Shell', value: lab.neofetch.shell },
+  { key: 'IDE', value: lab.neofetch.editor },
+  { key: 'HomeLab', value: lab.neofetch.homelab },
+  { key: '3D Print', value: lab.neofetch.printer },
+  { key: 'Agents', value: lab.neofetch.agents },
+  { key: 'Local LLM', value: lab.neofetch.localLlm },
+];
+
+const swatches = [
+  'var(--accent-gold)',
+  'var(--accent-amber)',
+  'var(--status-ok)',
+  'var(--ua-blue)',
+  'var(--border-hover)',
+];
+---
+
+<TerminalLayout
+  title={t('lab.title')}
+  description={t('lab.description')}
+  lang={lang}
+  currentPage="lab"
+>
+  <div class="bento-grid">
+    <!-- Left Sidebar: Compact Neofetch Passport & Agent Endpoints -->
+    <aside class="col-sidebar">
+      <section class="card lab-neofetch-card" aria-label={t('lab.neofetchTitle')}>
+        <div class="card-title">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <Icon name="terminal" size={15} />
+            <span>{t('lab.neofetchTitle')}</span>
+          </div>
+          <span style="font-size: 10px; color: var(--status-ok);">NEOFETCH</span>
+        </div>
+
+        <pre class="neofetch-ascii" aria-hidden="true">{` _     __       _ _
+| | __/ _| ___ | (_) ___
+| |/ / |_ / _ \\| | |/ _ \\
+|   <|  _| (_) | | | (_) |
+|_|\\_\\_|  \\___/|_|_|\\___/`}</pre>
+
+        <div class="neofetch-headline">{lab.headline}</div>
+        <p class="neofetch-intro">{lab.intro}</p>
+
+        <div class="key-value-list">
+          {neofetchRows.map((row) => (
+            <div class="kv-row lab-kv-row">
+              <span class="kv-key">{row.key}:</span>
+              <span class="kv-value">{row.value}</span>
+            </div>
+          ))}
+        </div>
+
+        <div class="neofetch-swatches" aria-hidden="true">
+          {swatches.map((color) => (
+            <span class="neofetch-swatch" style={`background: ${color};`}></span>
+          ))}
+        </div>
+      </section>
+
+      <section class="card lab-api-card" aria-label="Agent API">
+        <div class="card-title">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <Icon name="code" size={15} />
+            <span>AGENT API // JSON</span>
+          </div>
+          <span style="font-size: 10px; color: var(--accent-amber);">STATIC</span>
+        </div>
+
+        <div class="lab-api-links">
+          <a href={url('llms.txt')} target="_blank" rel="noopener noreferrer" class="lab-api-link">
+            <span>llms.txt</span>
+            <Icon name="external-link" size={12} />
+          </a>
+          <a href={url('llm.json')} target="_blank" rel="noopener noreferrer" class="lab-api-link">
+            <span>llm.json</span>
+            <Icon name="external-link" size={12} />
+          </a>
+          <a href={url('api/lab.json')} target="_blank" rel="noopener noreferrer" class="lab-api-link">
+            <span>api/lab.json</span>
+            <Icon name="external-link" size={12} />
+          </a>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Main Column: AI Skills 2x2 & Collapsible Projects -->
+    <section class="col-main">
+      <section class="card" aria-label={t('lab.aiWorkflowTitle')}>
+        <div class="card-title">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <Icon name="bot" size={15} />
+            <span>{t('lab.aiWorkflowTitle')}</span>
+          </div>
+          <span style="font-size: 10px; color: var(--accent-amber);">{lab.aiWorkflow.length} MODULES</span>
+        </div>
+
+        <div class="lab-cards-grid">
+          {lab.aiWorkflow.map((item) => (
+            <article class="lab-subcard">
+              <div class="lab-subcard-head">
+                <div>
+                  <span class="lab-cat">{item.category}</span>
+                  <h2 class="lab-subcard-title">{item.name}</h2>
+                </div>
+                {item.status && <span class="tag lab-status-tag">{item.status}</span>}
+              </div>
+              <p class="lab-subcard-summary">{item.summary}</p>
+              <div class="tags-wrap">
+                {item.tools.map((tool) => (
+                  <span class="tag" style="font-size: 10px;">{tool}</span>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section class="card" aria-label={t('lab.projectsTitle')}>
+        <div class="card-title">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <Icon name="flask" size={15} />
+            <span>{t('lab.projectsTitle')}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button
+              type="button"
+              id="btn-toggle-all-lab"
+              class="toggle-all-exp-btn"
+              data-label-collapse={t('experience.collapseAll')}
+              data-label-expand={t('experience.expandAll')}
+              title={t('experience.toggleHint')}
+            >
+              <span class="toggle-text">{t('experience.expandAll')}</span>
+            </button>
+            <span style="font-size: 10px; color: var(--accent-amber);">{lab.projects.length} BUILDS</span>
+          </div>
+        </div>
+
+        <div class="timeline">
+          {lab.projects.map((proj, idx) => (
+            <details class="job-item job-collapsible lab-project-collapsible" open={idx === 0}>
+              <summary class="job-summary-header">
+                <div class="job-header">
+                  <div class="job-title-wrap">
+                    <h2 class="job-title">{proj.name}</h2>
+                    <span class="lab-proj-cat">[{proj.category}]</span>
+                    <span class="tag lab-status-tag" style="font-size: 9.5px;">{proj.status}</span>
+                  </div>
+                  <div class="job-chevron-btn" aria-hidden="true">
+                    <span class="job-chevron">
+                      <Icon name="chevron-down" size={13} />
+                    </span>
+                  </div>
+                </div>
+
+                <p class="lab-proj-tagline">{proj.tagline}</p>
+
+                <div class="tags-wrap" style="margin-top: 0.2rem;">
+                  {proj.stack.map((tech) => (
+                    <span class="tag" style="font-size: 10px;">{tech}</span>
+                  ))}
+                </div>
+              </summary>
+
+              <div class="job-details-body">
+                <div class="job-details-divider"></div>
+                <ul class="job-duties" style="margin: 0;">
+                  {proj.highlights.map((hl) => (
+                    <li>{hl}</li>
+                  ))}
+                </ul>
+
+                {(proj.repo || proj.demo) && (
+                  <div class="lab-links" style="margin-top: 0.65rem;">
+                    {proj.repo && (
+                      <a href={proj.repo} target="_blank" rel="noopener noreferrer" class="lab-link-btn">
+                        <Icon name="github" size={13} />
+                        <span>{t('lab.repo')}</span>
+                      </a>
+                    )}
+                    {proj.demo && (
+                      <a href={proj.demo} target="_blank" rel="noopener noreferrer" class="lab-link-btn">
+                        <Icon name="external-link" size={13} />
+                        <span>{t('lab.demo')}</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+    </section>
+  </div>
+</TerminalLayout>
+
+<script>
+  function setupLabAccordion() {
+    const toggleBtn = document.getElementById('btn-toggle-all-lab');
+    const items = document.querySelectorAll<HTMLDetailsElement>('.lab-project-collapsible');
+    if (!toggleBtn || toggleBtn.dataset.bound) return;
+    toggleBtn.dataset.bound = 'true';
+
+    const textSpan = toggleBtn.querySelector('.toggle-text');
+    const syncLabel = () => {
+      if (!textSpan) return;
+      const anyClosed = Array.from(items).some((d) => !d.open);
+      textSpan.textContent = anyClosed
+        ? (toggleBtn.dataset.labelExpand ?? '')
+        : (toggleBtn.dataset.labelCollapse ?? '');
+    };
+    syncLabel();
+
+    toggleBtn.addEventListener('click', () => {
+      const anyClosed = Array.from(items).some((d) => !d.open);
+      items.forEach((d) => {
+        d.open = anyClosed;
+      });
+      syncLabel();
+    });
+  }
+
+  setupLabAccordion();
+  document.addEventListener('astro:page-load', setupLabAccordion);
+</script>
+
+<style>
+  .neofetch-ascii {
+    background: var(--bg-base);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 0.65rem 0.85rem;
+    color: var(--accent-gold);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.3;
+    overflow-x: auto;
+    margin: 0;
+  }
+
+  .neofetch-headline {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-white);
+    line-height: 1.35;
+  }
+
+  .neofetch-intro {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .lab-kv-row {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .neofetch-swatches {
+    display: flex;
+    gap: 6px;
+    padding-top: 0.35rem;
+    border-top: 1px dashed var(--border-subtle);
+  }
+
+  .neofetch-swatch {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+  }
+
+  .lab-api-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .lab-api-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.65rem;
+    border-radius: 5px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    font-size: 11.5px;
+    color: var(--accent-gold);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .lab-api-link:hover {
+    border-color: var(--accent-gold);
+    background: var(--tag-bg);
+  }
+
+  .lab-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 720px) {
+    .lab-cards-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .lab-subcard {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 0.8rem 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .lab-subcard-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .lab-cat {
+    font-size: 10px;
+    color: var(--accent-dim);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: block;
+  }
+
+  .lab-subcard-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-white);
+    margin: 2px 0 0 0;
+  }
+
+  .lab-status-tag {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--status-ok);
+    border-color: color-mix(in srgb, var(--status-ok) 45%, transparent);
+    background: color-mix(in srgb, var(--status-ok) 10%, transparent);
+    flex-shrink: 0;
+  }
+
+  .lab-subcard-summary {
+    font-size: 11.5px;
+    color: var(--text-main);
+    line-height: 1.45;
+    margin: 0;
+  }
+
+  .lab-proj-cat {
+    font-size: 10.5px;
+    color: var(--accent-dim);
+    font-weight: 600;
+  }
+
+  .lab-proj-tagline {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  .lab-links {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .lab-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+    color: var(--accent-gold);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .lab-link-btn:hover {
+    background: var(--accent-gold);
+    color: var(--btn-active-text);
+  }
+</style>

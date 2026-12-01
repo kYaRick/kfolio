@@ -7,6 +7,7 @@
 - [Agent Discovery Index (JSON)](https://kyarick.github.io/kfolio/llm.json): Compact summary, endpoint directory, and blog post counts.
 - [Full Agent Bundle (JSON)](https://kyarick.github.io/kfolio/api/agent.json): Complete bilingual CV, blog posts, URL params, and easter egg.
 - [CV Profile (JSON)](https://kyarick.github.io/kfolio/api/cv.json): Full bilingual CV data (`en` / `uk`).
+- [AI Lab & Projects (JSON)](https://kyarick.github.io/kfolio/api/lab.json): Neofetch specs, AI skills/workflows, and curated projects (`en` / `uk`).
 - [Skills & Toolsets (JSON)](https://kyarick.github.io/kfolio/api/skills.json): Categorized tech stack and runtimes (`en` / `uk`).
 - [Experience Timeline (JSON)](https://kyarick.github.io/kfolio/api/experience.json): Total years and job history (`en` / `uk`).
 - [Direct Contacts (JSON)](https://kyarick.github.io/kfolio/api/contacts.json): Email, Telegram, LinkedIn, GitHub, and location (`en` / `uk`).
@@ -15,6 +16,8 @@
 ## Web Pages
 - [CV (English)](https://kyarick.github.io/kfolio/en/)
 - [CV (Ukrainian)](https://kyarick.github.io/kfolio/uk/)
+- [AI Lab & Projects (EN)](https://kyarick.github.io/kfolio/en/lab/)
+- [AI Lab & Projects (UK)](https://kyarick.github.io/kfolio/uk/lab/)
 - [Engineering Dispatches (EN)](https://kyarick.github.io/kfolio/en/blog/)
 - [Engineering Dispatches (UK)](https://kyarick.github.io/kfolio/uk/blog/)
 

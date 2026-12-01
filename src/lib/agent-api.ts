@@ -1,6 +1,6 @@
-import { getCollection } from 'astro:content';
+import { getCollection, getEntry } from 'astro:content';
 import { getCv } from '@/lib/cv';
-import { byNewest, isoDate, postSlug, postUrl, url } from '@/lib/site';
+import { byNewest, isPublished, isoDate, postSlug, postUrl, url } from '@/lib/site';
 
 export function jsonResponse(data: unknown): Response {
   return new Response(JSON.stringify(data, null, 2), {
@@ -13,10 +13,12 @@ export function jsonResponse(data: unknown): Response {
 }
 
 export async function getAgentBundle(site?: URL) {
-  const [cvEn, cvUk, allPosts] = await Promise.all([
+  const [cvEn, cvUk, labEn, labUk, allPosts] = await Promise.all([
     getCv('en'),
     getCv('uk'),
-    getCollection('blog'),
+    getEntry('lab', 'en'),
+    getEntry('lab', 'uk'),
+    getCollection('blog', isPublished),
   ]);
 
   const baseOrigin = site ? site.toString().replace(/\/$/, '') : 'https://kyarick.github.io';
@@ -57,12 +59,15 @@ export async function getAgentBundle(site?: URL) {
     llm_json: abs('llm.json'),
     agent: abs('api/agent.json'),
     cv: abs('api/cv.json'),
+    lab: abs('api/lab.json'),
     skills: abs('api/skills.json'),
     experience: abs('api/experience.json'),
     contacts: abs('api/contacts.json'),
     blog: abs('api/blog.json'),
     web_cv_en: abs('en/'),
     web_cv_uk: abs('uk/'),
+    web_lab_en: abs('en/lab/'),
+    web_lab_uk: abs('uk/lab/'),
     web_blog_en: abs('en/blog/'),
     web_blog_uk: abs('uk/blog/'),
   };
@@ -98,6 +103,7 @@ export async function getAgentBundle(site?: URL) {
   return {
     meta,
     cv: { en: sanitizeCv(cvEn), uk: sanitizeCv(cvUk) },
+    lab: { en: labEn?.data ?? null, uk: labUk?.data ?? null },
     skills: { en: cvEn.toolsets, uk: cvUk.toolsets },
     experience: {
       en: { years: cvEn.experienceYears, items: cvEn.experience },
