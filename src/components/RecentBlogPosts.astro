@@ -1,6 +1,6 @@
 ---
 import { useT } from '@/i18n/ui';
-import { byNewest, isoDate, pageUrl, postUrl, type Lang } from '@/lib/site';
+import { byNewest, isPublished, isoDate, pageUrl, postUrl, type Lang } from '@/lib/site';
 import { getCollection } from 'astro:content';
 import Icon from './Icon.astro';
 
@@ -10,8 +10,8 @@ interface Props {
 
 const { lang } = Astro.props;
 
-const allPosts = await getCollection('blog', ({ data }) => {
-  return data.lang === lang;
+const allPosts = await getCollection('blog', (post) => {
+  return post.data.lang === lang && isPublished(post);
 });
 
 const sortedPosts = allPosts.sort(byNewest).slice(0, 3);

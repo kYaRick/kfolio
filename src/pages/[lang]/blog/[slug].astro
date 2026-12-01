@@ -2,10 +2,10 @@
 import { useT } from '@/i18n/ui';
 import { getCollection, render } from 'astro:content';
 import TerminalLayout from '@/layouts/TerminalLayout.astro';
-import { isoDate, pageUrl, postSlug } from '@/lib/site';
+import { isPublished, isoDate, pageUrl, postSlug } from '@/lib/site';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog');
+  const posts = await getCollection('blog', isPublished);
   return posts.map((post) => ({
     params: { lang: post.data.lang, slug: postSlug(post) },
     props: { post },

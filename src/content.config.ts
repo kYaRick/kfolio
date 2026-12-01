@@ -80,7 +80,48 @@ const blog = defineCollection({
     lang: z.enum(LANGS),
     tags: z.array(z.string()).default([]),
     author: z.string().default('Yaroslav Kyliushyk'),
+    draft: z.boolean().default(false),
   }),
 });
 
-export const collections = { cv, blog };
+const lab = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/lab' }),
+  schema: z.object({
+    lang: z.enum(LANGS),
+    headline: z.string(),
+    intro: z.string(),
+    neofetch: z.object({
+      host: z.string(),
+      os: z.string(),
+      shell: z.string(),
+      editor: z.string(),
+      homelab: z.string(),
+      printer: z.string(),
+      agents: z.string(),
+      localLlm: z.string(),
+    }),
+    aiWorkflow: z.array(
+      z.object({
+        name: z.string(),
+        category: z.string(),
+        summary: z.string(),
+        tools: z.array(z.string()),
+        status: z.string().optional(),
+      })
+    ),
+    projects: z.array(
+      z.object({
+        name: z.string(),
+        tagline: z.string(),
+        status: z.string(),
+        category: z.string(),
+        stack: z.array(z.string()),
+        repo: z.string().optional(),
+        demo: z.string().optional(),
+        highlights: z.array(z.string()),
+      })
+    ),
+  }),
+});
+
+export const collections = { cv, blog, lab };

@@ -32,6 +32,10 @@ clean:
 # Everything CI runs
 ci: check build
 
+# Create a new bilingual blog post (interactive or: just new-post my-slug)
+new-post *args:
+    node tools/new-post.mjs {{args}}
+
 # Regenerate README media in .github/assets (needs Edge/Chromium + ffmpeg, preview on :4321)
 media:
     node tools/capture-media.mjs
