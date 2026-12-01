@@ -14,6 +14,7 @@
 
 <div align="center">
   <a href="https://kyarick.github.io/kfolio/"><b>Live site</b></a> ·
+  <a href="https://kyarick.github.io/kfolio/en/lab/">AI Lab & Projects</a> ·
   <a href="https://kyarick.github.io/kfolio/en/blog/">Dispatches</a> ·
   <a href="https://kyarick.github.io/kfolio/llms.txt">llms.txt</a> ·
   <a href="https://kyarick.github.io/kfolio/llm.json">llm.json</a>
@@ -27,15 +28,17 @@
 
 - 🛰️ **Hermes Terminal Aesthetic:** Bento dashboard layout, pixel vector trident emblem, telemetry widgets, and terminal window controls inspired by `kYa.Camilla.Agent`.
 - 🎨 **Multi-Theme Engine:**
-  - `hermes-dark` (Default: gold, amber, obsidian CLI console)
+  - `hermes-dark` (Default in Mar-Nov: gold, amber, obsidian CLI console)
   - `fluent-dark` (Microsoft Fluent 2 Acrylic / Mica with vibrant colored technology tags)
   - `hermes-light` (Clean high-contrast paper slate mode for recruiters)
-  - `seasonal-winter` (Frost and ice core with dynamic snowfall)
+  - `seasonal-winter` (Default in Dec-Feb: frost and ice core, dynamic snowfall, and Hermes Pixels garlands)
 - 🌐 **Bilingual (i18n):** Native Astro static routing for English (`/en/`) and Ukrainian (`/uk/`) with persistent UI dictionaries.
-- 📝 **Markdown Content Layer:** Type-safe CV collections and blog dispatches validated via Zod schemas.
-- 🖨️ **Print and PDF Engine:** One-click print export with automatic accordion expansion, customizable section toggles, and A4-optimized pagination.
+- 🧪 **AI Lab (`~/lab`):** Two-column bento showcase with a workstation `neofetch` card, AI skills/workflows, and collapsible selected projects.
+- ⌨️ **Command Palette (`Ctrl+K`) & Stack Filter:** Keyboard launcher for navigation, themes, and AI brief copy, plus click-to-filter stack tags on the experience timeline.
+- 📝 **Markdown Content Layer:** Type-safe CV, lab, and blog collections validated via Zod schemas, with `draft: true` support and `just new-post` scaffolding.
+- 🖨️ **Print Wizard & A4 PDF Engine:** Interactive export wizard with an animated pixel companion, presets (Business, Compact ATS, Full, Advanced), AI Recruiter Brief copy, and theme-independent A4 pagination.
 - 🐕 **Pixel Assistant:** A tiny companion that serves site tips and fresh Hacker News headlines, keeps a history log, and dresses up for winter.
-- 🤖 **Agent API:** Static `llms.txt`, `llm.json` and `/api/*.json` endpoints expose the CV, skills, experience, contacts and blog to AI agents.
+- 🤖 **Agent API:** Static `llms.txt`, `llm.json` and `/api/*.json` endpoints expose the CV, lab, skills, experience, contacts and blog to AI agents.
 - 🔗 **URL Parameters:** Deep links such as `?theme=fluent-dark`, `?settings=effects`, `?about=1`, `?mode=full` and `?dog=0`.
 - 📱 **Mobile Edge Panel:** Draggable side handle with quick navigation, settings, print, language and assistant toggles.
 - ⚡ **SSG Performance:** High-speed static generation with Astro ClientRouter, telemetry loading bars, and zero heavy client frameworks.
@@ -77,7 +80,7 @@ curl -s https://kyarick.github.io/kfolio/llm.json
 | [`/llms.txt`](https://kyarick.github.io/kfolio/llms.txt) | Human-readable entry point for LLM crawlers |
 | [`/llm.json`](https://kyarick.github.io/kfolio/llm.json) | Discovery index: summary and endpoint directory |
 | [`/api/agent.json`](https://kyarick.github.io/kfolio/api/agent.json) | Full bundle: CV, blog, URL parameters |
-| [`/api/cv.json`](https://kyarick.github.io/kfolio/api/cv.json) · [`skills`](https://kyarick.github.io/kfolio/api/skills.json) · [`experience`](https://kyarick.github.io/kfolio/api/experience.json) · [`contacts`](https://kyarick.github.io/kfolio/api/contacts.json) · [`blog`](https://kyarick.github.io/kfolio/api/blog.json) | Focused slices, `en` and `uk` |
+| [`/api/cv.json`](https://kyarick.github.io/kfolio/api/cv.json) · [`lab`](https://kyarick.github.io/kfolio/api/lab.json) · [`skills`](https://kyarick.github.io/kfolio/api/skills.json) · [`experience`](https://kyarick.github.io/kfolio/api/experience.json) · [`contacts`](https://kyarick.github.io/kfolio/api/contacts.json) · [`blog`](https://kyarick.github.io/kfolio/api/blog.json) | Focused slices, `en` and `uk` |
 
 ---
 
@@ -121,6 +124,9 @@ just clean
 
 # Full verification gate (check + build)
 just ci
+
+# Create a new bilingual blog post (interactive or: just new-post my-slug)
+just new-post my-slug
 
 # Regenerate README media (banner PNG, screenshots, demo GIF)
 # Needs Edge/Chromium and ffmpeg; run `just preview` in another terminal first
