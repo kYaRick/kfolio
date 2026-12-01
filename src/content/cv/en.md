@@ -1,7 +1,7 @@
 ---
 lang: "en"
 name: "Yaroslav Kyliushyk"
-title: "Software Tools and Application Engineer"
+title: "Sr Application and Software Tools Engineer"
 badge: "Sr Engineer @ Renesas Electronics"
 avatar: "../../assets/photo.jpg"
 sessionHost: "kyarick@hypervisor"
@@ -27,7 +27,6 @@ toolsets:
     - "Llama"
   ai_infra:
     - "Local AI Maintaining"
-    - "Hermes Agent"
     - "LM Studio"
     - "Ollama"
     - "MCP"
@@ -79,13 +78,16 @@ toolsets:
     - "Dots (OpenAI)"
     - "Claude Duet"
     - "Muse (Meta)"
-    - "MCP Servers"
     - "Bot automations"
   special_ops:
     - "Demining & MilTech"
     - "Home Assistant"
-    - "GreenPAK Microcontrollers"
     - "Renesas Internal Tooling"
+  hardware_electronics:
+    - "GreenPAK Designer (CMIC)"
+    - "Digital logic (LUT, FSM, counters)"
+    - "Datasheets & schematics"
+    - "Oscilloscope / Logic analyzer"
 
 experience:
   - company: "Renesas Electronics"
@@ -93,7 +95,7 @@ experience:
     start: "2023-08"
     summary: "Supporting company products, technical documentation generation, and close collaboration with Field Application Engineers (FAEs)."
     duties:
-      - "Lead support for internal documentation generation engine: calculating delay blocks and timing accuracy."
+      - "Lead support of the internal documentation generation engine: delay block calculations and timing accuracy."
       - "Platform migration to newer runtimes while maintaining backwards compatibility and high stability."
       - "Version control system administration, CI/CD pipeline optimization, and regular releases."
       - "Code review, architectural refactoring, and code base maintenance."
@@ -104,7 +106,7 @@ experience:
       - "MAUI"
       - "WPF"
       - ".NET"
-      - "Microcontrollers"
+      - "GreenPAK (CMIC)"
       - "PWSH"
       - "Microservices"
       - "Software Architecture"
@@ -151,19 +153,17 @@ experience:
     techStack:
       - "WPF"
       - ".NET"
-      - "Microcontrollers"
+      - "GreenPAK (CMIC)"
       - "Git Bash"
-      - "Microservices"
-      - "MAUI"
       - "Unit Testing"
 
   - company: "Dialog Semiconductor"
     role: "Junior Application Engineer (ESE)"
     start: "2021-04"
     end: "2021-08"
-    summary: "Worked with visual environment programming and documentation for configurable ICs."
+    summary: "Worked on design configuration and documentation for GreenPAK configurable mixed-signal ICs (CMIC)."
     duties:
-      - "Visual environment programming for GreenPAK ICs."
+      - "Design configuration in GreenPAK Designer (visual schematic environment)."
       - "Technical documentation generation and maintenance."
       - "Drafted automated test programs for final project sign-off."
       - "Communicated with clients to formalize requirements and technical specifications."
@@ -247,7 +247,7 @@ aspirations:
       desc: "Deep diving into Astro, AvaloniaUI, and modern cross-platform patterns."
     - area: "DevOps & Systems"
       desc: "Expanding expertise in NixOS, virtualization (Proxmox/Hyper-V), containers, self-hosted networking (Caddy, ZeroTier, NetBird) and workflow automation."
-    - area: "Embedded Systems"
+    - area: "Hardware / Mixed-signal"
       desc: "Configuring mixed-signal GreenPAK ICs (OpAmp, HV, BLDC)."
     - area: "Languages"
       desc: "Actively studying Rust, Go, and TinyGo."
