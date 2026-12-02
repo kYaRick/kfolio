@@ -23,10 +23,44 @@ const categoryLabels: Record<string, { en: string; uk: string }> = {
   hardware_electronics: { en: "hardware_electronics:", uk: "електроніка:" },
 };
 
+const printCategoryLabels: Record<string, { en: string; uk: string }> = {
+  dotnet_ui: { en: ".NET & Desktop UI", uk: ".NET та Desktop UI" },
+  systems_os: { en: "Systems & OS", uk: "Системи та ОС" },
+  ai_models: { en: "AI Models", uk: "Моделі ШІ" },
+  automation: { en: "Automation & CI", uk: "Автоматизація та CI" },
+  ai_infra: { en: "AI Infrastructure", uk: "AI-інфраструктура" },
+  web_desktop: { en: "Web & Desktop", uk: "Веб та десктоп" },
+  special_ops: { en: "Special Projects", uk: "Спецпроєкти" },
+  devops_net: { en: "DevOps & Network", uk: "DevOps та мережі" },
+  agents_automation: { en: "AI Agents", uk: "AI-агенти" },
+  hardware_electronics: { en: "Hardware & CMIC", uk: "Електроніка та CMIC" },
+};
+
 const entries = Object.entries(toolsets);
 const primaryCategories = entries.slice(0, 4);
 const extraCategories = entries.slice(4);
 const t = useT(lang);
+
+function hashTag(tag: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < tag.length; i++) {
+    h ^= tag.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function rowOrnaments(items: string[]): Array<string | undefined> {
+  let prev = -1;
+  return items.map((item, idx) => {
+    const h = hashTag(item);
+    if ((h + idx) % 5 !== 0) return undefined;
+    let color = h % 4;
+    if (color === prev) color = (color + 1) % 4;
+    prev = color;
+    return String(color);
+  });
+}
 ---
 
 <section class="card toolsets-card" aria-label="Toolsets and Runtimes">
@@ -41,12 +75,15 @@ const t = useT(lang);
   <div class="toolset-grid">
     {primaryCategories.map(([key, items]) => {
       const label = categoryLabels[key]?.[lang] || `${key}:`;
+      const printLabel = printCategoryLabels[key]?.[lang] || label.replace(/:$/, '');
+      const ornaments = rowOrnaments(items);
       return (
-        <div class="toolset-row">
+        <div class="toolset-row" data-cat-tier="primary">
           <span class="toolset-label">{label}</span>
+          <span class="toolset-label-print">{printLabel}</span>
           <div class="tags-wrap">
-            {items.map((item) => (
-              <span class="tag" data-tag={item} title={t('filter.hint')}>{item}</span>
+            {items.map((item, idx) => (
+              <span class="tag" data-tag={item} data-ornament={ornaments[idx]} title={t('filter.hint')}>{item}</span>
             ))}
           </div>
         </div>
@@ -57,12 +94,15 @@ const t = useT(lang);
       <div class="toolsets-extra-collapse" id="toolsets-extra-wrap">
         {extraCategories.map(([key, items]) => {
           const label = categoryLabels[key]?.[lang] || `${key}:`;
+          const printLabel = printCategoryLabels[key]?.[lang] || label.replace(/:$/, '');
+          const ornaments = rowOrnaments(items);
           return (
-            <div class="toolset-row">
+            <div class="toolset-row" data-cat-tier="extra">
               <span class="toolset-label">{label}</span>
+              <span class="toolset-label-print">{printLabel}</span>
               <div class="tags-wrap">
-                {items.map((item) => (
-                  <span class="tag" data-tag={item} title={t('filter.hint')}>{item}</span>
+                {items.map((item, idx) => (
+                  <span class="tag" data-tag={item} data-ornament={ornaments[idx]} title={t('filter.hint')}>{item}</span>
                 ))}
               </div>
             </div>

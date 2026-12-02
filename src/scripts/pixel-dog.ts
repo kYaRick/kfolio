@@ -99,6 +99,10 @@ function getSiteTips(lang: 'en' | 'uk'): string[] {
   return [...COMMON_TIPS[lang], ...(isMobile ? MOBILE_TIPS[lang] : DESKTOP_TIPS[lang])];
 }
 
+const isReducedMotion = () =>
+  document.documentElement.classList.contains('fx-reduced') ||
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 let cleanup: (() => void) | null = null;
 let hnFetching = false;
 let uaFetching = false;
@@ -464,7 +468,7 @@ function init() {
     name: 'scratch' | 'walk' | 'speak' | 'think' | 'top-boop' | 'top-mark' | 'top-nap' | 'top-hop-off' | 'roam-left' | 'roam-right',
     durationMs: number
   ) => {
-    if (!spriteEl || document.documentElement.classList.contains('fx-reduced')) return;
+    if (!spriteEl || isReducedMotion()) return;
     if (animResetTimer) window.clearTimeout(animResetTimer);
     spriteEl.dataset.anim = name;
     if (durationMs > 0) {
@@ -514,7 +518,7 @@ function init() {
     if (root.classList.contains('is-modal-perched')) return false;
     if (!document.documentElement.classList.contains('fx-dog-on')) return false;
     if (!document.documentElement.classList.contains('has-scrolled')) return false;
-    if (document.documentElement.classList.contains('fx-reduced')) return false;
+    if (isReducedMotion()) return false;
     if (modal.classList.contains('open') || spriteEl?.dataset.anim !== 'idle') return false;
     const now = Date.now();
     if (respectCooldown && now - lastTopVisitAt < 15_000) return false;
@@ -535,8 +539,7 @@ function init() {
 
   const leapSpriteFrom = (before: DOMRect) => {
     if (!spriteWrapEl || !spriteEl || before.width <= 0) return;
-    if (document.documentElement.classList.contains('fx-reduced')) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (isReducedMotion()) return;
 
     const after = spriteEl.getBoundingClientRect();
     if (after.width <= 0) return;
@@ -661,7 +664,7 @@ function init() {
 
   const thinkAndSpeak = (thinkMs = 2000) => {
     if (thinkTimer) window.clearTimeout(thinkTimer);
-    if (document.documentElement.classList.contains('fx-reduced')) {
+    if (isReducedMotion()) {
       pickRandomTip();
       return;
     }

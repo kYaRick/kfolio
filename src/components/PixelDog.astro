@@ -1009,6 +1009,27 @@ const pack = (l: Lang) => {
     transition: none !important;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .dog-tail,
+    .dog-eyes,
+    .dog-scratch-leg,
+    .dog-mark-drop,
+    .dog-head,
+    .dog-sprite-btn,
+    .dog-paw-l,
+    .dog-paw-r,
+    .dog-side-leg-a,
+    .dog-side-leg-b,
+    .dog-svg,
+    .dog-bubble.is-popping {
+      animation: none !important;
+    }
+
+    .dog-widget.is-modal-perched.is-perch-tracking {
+      transition: none !important;
+    }
+  }
+
   .dog-history-dialog {
     max-width: 460px;
   }

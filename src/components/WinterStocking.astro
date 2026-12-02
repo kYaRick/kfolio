@@ -1,0 +1,224 @@
+---
+import { useT } from '@/i18n/ui';
+import type { Lang } from '@/lib/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useT(lang);
+---
+
+<button
+  type="button"
+  class="winter-stocking-btn has-tooltip"
+  data-winter-stocking
+  data-stocking-style="0"
+  data-tooltip-side="left"
+  title={t('winter.stockingPull')}
+  data-tooltip={t('winter.stockingPull')}
+  aria-label={t('winter.stockingPull')}
+>
+  <svg viewBox="0 0 20 26" width="38" height="50" shape-rendering="crispEdges" aria-hidden="true" class="winter-stocking-svg">
+    <!-- Top hanging loop pinned to viewport edge -->
+    <rect x="9" y="0" width="2" height="1" fill="var(--sock-stripe)" />
+    <rect x="8" y="1" width="1" height="3" fill="#0b1220" />
+    <rect x="11" y="1" width="1" height="3" fill="#0b1220" />
+    <rect x="9" y="1" width="2" height="2" fill="var(--sock-stripe)" />
+
+    <!-- Fluffy snow cuff outline & fill -->
+    <rect x="4" y="3" width="10" height="1" fill="#0b1220" />
+    <rect x="3" y="4" width="1" height="5" fill="#0b1220" />
+    <rect x="14" y="4" width="1" height="5" fill="#0b1220" />
+    <rect x="4" y="4" width="10" height="4" fill="var(--sock-cuff)" />
+    <rect x="4" y="7" width="10" height="1" fill="#cbd5e1" />
+    <rect x="5" y="4" width="8" height="1" fill="#ffffff" />
+    <rect x="4" y="8" width="10" height="1" fill="#e2e8f0" />
+
+    <!-- Knitted body outline -->
+    <rect x="4" y="9" width="1" height="8" fill="#0b1220" />
+    <rect x="13" y="9" width="1" height="6" fill="#0b1220" />
+    <rect x="14" y="15" width="2" height="1" fill="#0b1220" />
+    <rect x="16" y="16" width="1" height="6" fill="#0b1220" />
+    <rect x="4" y="17" width="1" height="4" fill="#0b1220" />
+    <rect x="5" y="21" width="1" height="2" fill="#0b1220" />
+    <rect x="6" y="23" width="9" height="1" fill="#0b1220" />
+    <rect x="15" y="22" width="1" height="1" fill="#0b1220" />
+
+    <!-- Stocking body fill & shading -->
+    <rect x="5" y="9" width="8" height="12" fill="var(--sock-main)" />
+    <rect x="5" y="9" width="2" height="11" fill="var(--sock-hi)" />
+    <rect x="11" y="9" width="2" height="8" fill="var(--sock-shade)" />
+    <rect x="9" y="15" width="7" height="7" fill="var(--sock-main)" />
+    <rect x="8" y="21" width="7" height="2" fill="var(--sock-shade)" />
+
+    <!-- Accent stripe & pixel snowflake -->
+    <rect x="5" y="11" width="8" height="1" fill="var(--sock-stripe)" />
+    <rect x="8" y="13" width="2" height="1" fill="#ffffff" />
+    <rect x="7" y="14" width="4" height="1" fill="#e0f2fe" />
+    <rect x="8" y="15" width="2" height="1" fill="#ffffff" />
+
+    <!-- Heel & toe patches -->
+    <rect x="5" y="18" width="3" height="3" fill="var(--sock-cuff)" />
+    <rect x="6" y="21" width="2" height="2" fill="#cbd5e1" />
+    <rect x="13" y="17" width="3" height="5" fill="var(--sock-cuff)" />
+    <rect x="14" y="21" width="1" height="2" fill="#cbd5e1" />
+  </svg>
+</button>
+
+<style is:global>
+  .winter-stocking-btn {
+    --sock-main: #ef4444;
+    --sock-hi: #f87171;
+    --sock-shade: #dc2626;
+    --sock-stripe: #facc15;
+    --sock-cuff: #f8fafc;
+    display: none;
+    position: fixed;
+    top: -2px;
+    left: var(--stocking-x, calc(100vw - 52px));
+    z-index: 90;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: grab;
+    transform-origin: 50% 0%;
+    transform: translateY(var(--stocking-pull, 0px));
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+    user-select: none;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .winter-stocking-btn[data-stocking-style="1"] {
+    --sock-main: #10b981;
+    --sock-hi: #34d399;
+    --sock-shade: #059669;
+    --sock-stripe: #fbbf24;
+  }
+
+  .winter-stocking-btn[data-stocking-style="2"] {
+    --sock-main: #0ea5e9;
+    --sock-hi: #38bdf8;
+    --sock-shade: #0284c7;
+    --sock-stripe: #e0f2fe;
+  }
+
+  .winter-stocking-btn[data-stocking-style="3"] {
+    --sock-main: #9333ea;
+    --sock-hi: #c084fc;
+    --sock-shade: #7e22ce;
+    --sock-stripe: #f472b6;
+  }
+
+  .winter-stocking-btn[data-stocking-style="4"] {
+    --sock-main: #2563eb;
+    --sock-hi: #60a5fa;
+    --sock-shade: #1d4ed8;
+    --sock-stripe: #facc15;
+  }
+
+  :root[data-theme="seasonal-winter"] .winter-stocking-btn {
+    display: inline-flex;
+  }
+
+  html.fx-no-stocking .winter-stocking-btn {
+    display: none !important;
+  }
+
+  .winter-stocking-btn.is-dragging {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  .winter-stocking-btn:active {
+    cursor: grabbing;
+  }
+
+  .winter-stocking-svg {
+    display: block;
+    overflow: visible;
+    image-rendering: pixelated;
+    transform-origin: 50% 0%;
+    animation: stocking-sway 4.5s ease-in-out infinite;
+    filter: drop-shadow(0 4px 8px rgba(2, 16, 36, 0.65));
+  }
+
+  .winter-stocking-btn:hover .winter-stocking-svg {
+    filter: drop-shadow(0 5px 12px color-mix(in srgb, var(--sock-hi) 75%, transparent));
+  }
+
+  .winter-stocking-btn.is-yanked .winter-stocking-svg {
+    animation: stocking-yank 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Open tooltip downward-left (or downward-right when dragged to left half) */
+  .winter-stocking-btn.has-tooltip::after {
+    top: calc(100% + 6px);
+    left: auto;
+    right: 0;
+    transform: translateY(-2px);
+  }
+
+  .winter-stocking-btn.has-tooltip::before {
+    top: calc(100% + 1px);
+    left: auto;
+    right: 14px;
+    transform: none;
+  }
+
+  .winter-stocking-btn[data-tooltip-side="right"].has-tooltip::after {
+    left: 0;
+    right: auto;
+  }
+
+  .winter-stocking-btn[data-tooltip-side="right"].has-tooltip::before {
+    left: 14px;
+    right: auto;
+  }
+
+  .winter-stocking-btn.has-tooltip:hover::after {
+    transform: translateY(0);
+  }
+
+  @keyframes stocking-sway {
+    0%, 100% { transform: rotate(-2.2deg); }
+    50% { transform: rotate(2.2deg); }
+  }
+
+  @keyframes stocking-yank {
+    0% { transform: translateY(0) scaleY(1); }
+    28% { transform: translateY(10px) scaleY(1.06) rotate(-3deg); }
+    62% { transform: translateY(-2px) scaleY(0.97) rotate(3deg); }
+    85% { transform: translateY(1px) rotate(-1deg); }
+    100% { transform: translateY(0) scaleY(1) rotate(0deg); }
+  }
+
+  @media (max-width: 1240px) {
+    .winter-stocking-svg {
+      width: 34px;
+      height: 44px;
+    }
+  }
+
+  html.fx-reduced .winter-stocking-btn,
+  html.fx-reduced .winter-stocking-svg {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .winter-stocking-btn,
+    .winter-stocking-svg {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  @media print {
+    .winter-stocking-btn {
+      display: none !important;
+    }
+  }
+</style>

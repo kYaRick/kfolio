@@ -211,6 +211,12 @@ a:hover {
   gap: 1.25rem;
 }
 
+:root[data-theme="seasonal-winter"] .site-wrapper {
+  min-height: auto;
+  flex: 1 0 auto;
+  padding-bottom: 0.65rem;
+}
+
 main.site-main {
   flex: 1 0 auto;
   display: flex;
@@ -701,6 +707,31 @@ html.fx-reduced .avatar-badge-container[data-fx]::after {
   animation: none !important;
 }
 
+html.fx-reduced .status-pulse-dot {
+  animation: none !important;
+}
+
+html.fx-reduced::view-transition-old(root),
+html.fx-reduced::view-transition-new(root) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-pulse-dot {
+    animation: none !important;
+  }
+
+  .avatar-badge-container[data-fx]::after {
+    opacity: 0 !important;
+    animation: none !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
 .avatar-badge-container[data-fx='pixel']::after { content: '> ' attr(data-hint-pixel); }
 .avatar-badge-container[data-fx='halftone']::after { content: '> ' attr(data-hint-halftone); }
 .avatar-badge-container[data-fx='frost']::after { content: '> ' attr(data-hint-frost); }
@@ -715,6 +746,277 @@ html.fx-reduced .avatar-badge-container[data-fx]::after {
 .avatar-badge-container.is-revealed::after {
   opacity: 0 !important;
   animation: none !important;
+}
+
+/* Winter Mini-Heater & Snow Mound beside Avatar */
+.winter-heater-snow {
+  display: none;
+  position: absolute;
+  right: 20px;
+  bottom: -4px;
+  z-index: 5;
+  pointer-events: none;
+  transform-origin: center bottom;
+  transform: scaleX(var(--mound-flip, 1));
+  transition: transform 0.6s ease, opacity 0.6s ease;
+}
+
+.winter-heater-snow[data-flip="1"] {
+  --mound-flip: -1;
+}
+
+.winter-snow-mound-svg {
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 4px rgba(2, 16, 36, 0.55));
+}
+
+:root[data-theme="seasonal-winter"] .winter-heater-snow {
+  display: block;
+}
+
+html.fx-no-avatar .winter-heater-snow {
+  display: none !important;
+}
+
+.avatar-frame-wrap:has(.winter-heater-btn[data-state="on"]) .winter-heater-snow {
+  transform: scaleX(var(--mound-flip, 1)) translateY(3px) scaleY(0.55);
+  opacity: 0.52;
+}
+
+.winter-heater-btn {
+  display: none;
+  position: absolute;
+  right: -9px;
+  bottom: -8px;
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-theme="seasonal-winter"] .winter-heater-btn {
+  display: inline-flex;
+}
+
+html.fx-no-avatar .winter-heater-btn {
+  display: none !important;
+}
+
+.winter-heater-svg {
+  display: block;
+  overflow: visible;
+  image-rendering: pixelated;
+  transform-origin: 50% 78%;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+}
+
+.winter-heater-btn[data-state="off"] .winter-heater-svg {
+  transform: rotate(-84deg) translate(-2px, 4px);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.7)) saturate(0.85);
+}
+
+.winter-heater-btn[data-state="off"]:hover .winter-heater-svg {
+  transform: rotate(-74deg) translate(-2px, 2px) scale(1.06);
+  filter: drop-shadow(0 4px 8px rgba(56, 189, 248, 0.55));
+}
+
+.winter-heater-btn[data-state="on"] .winter-heater-svg {
+  transform: rotate(0deg);
+  filter: drop-shadow(0 0 12px rgba(251, 146, 60, 0.78));
+}
+
+.winter-heater-btn[data-state="on"]:hover .winter-heater-svg {
+  transform: translateY(-2px) scale(1.05);
+}
+
+.winter-heater-btn .heater-heat-waves {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.winter-heater-btn[data-state="on"] .heater-heat-waves {
+  opacity: 1;
+  animation: heater-shimmer 1.1s steps(2, end) infinite;
+}
+
+.winter-heater-btn[data-state="on"] .heater-reflector {
+  fill: #9a3412;
+}
+
+.winter-heater-btn[data-state="on"] .heater-tube-outer {
+  fill: #f97316;
+  animation: heater-coil-glow 1.3s ease-in-out infinite alternate;
+}
+
+.winter-heater-btn[data-state="on"] .heater-tube-core {
+  fill: #fef08a;
+}
+
+.winter-heater-btn[data-state="on"] .heater-led {
+  fill: #ef4444;
+}
+
+/* Upward tooltip on heater so it never clips or covers the name below */
+.winter-heater-btn.has-tooltip::after {
+  top: auto;
+  bottom: calc(100% + 7px);
+  left: auto;
+  right: 0;
+  transform: translateY(2px);
+}
+
+.winter-heater-btn.has-tooltip::before {
+  top: auto;
+  bottom: calc(100% + 2px);
+  left: auto;
+  right: 22px;
+  transform: none;
+  border-width: 5px 4px 0 4px;
+  border-color: var(--accent-gold) transparent transparent transparent;
+}
+
+.winter-heater-btn.has-tooltip:hover::after {
+  transform: translateY(0);
+}
+
+@media (max-width: 480px) {
+  .winter-heater-btn {
+    width: 38px;
+    height: 38px;
+    right: -6px;
+    bottom: -6px;
+  }
+
+  .winter-heater-svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .winter-heater-snow {
+    right: 17px;
+  }
+
+  .winter-snow-mound-svg {
+    width: 38px;
+    height: 14px;
+  }
+}
+
+.winter-heater-btn.is-rattling .winter-heater-svg {
+  animation: heater-rattle 0.38s ease-in-out;
+}
+
+@keyframes heater-rattle {
+  0%, 100% { transform: rotate(-84deg) translate(-2px, 4px); }
+  25% { transform: rotate(-77deg) translate(-3px, 2px); }
+  55% { transform: rotate(-88deg) translate(0px, 5px); }
+  80% { transform: rotate(-80deg) translate(-2px, 3px); }
+}
+
+.winter-heater-btn[data-state="on"].is-rattling .winter-heater-svg {
+  animation: heater-rattle-on 0.38s ease-in-out;
+}
+
+@keyframes heater-rattle-on {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-5deg) translateX(-1px); }
+  55% { transform: rotate(5deg) translateX(1px); }
+  80% { transform: rotate(-2deg); }
+}
+
+@keyframes heater-shimmer {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50% { transform: translateY(-2px); opacity: 0.45; }
+}
+
+@keyframes heater-coil-glow {
+  from { fill: #f97316; }
+  to { fill: #fed7aa; }
+}
+
+.heater-dog-emote {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  right: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--accent-gold);
+  background: var(--bg-header);
+  color: var(--accent-gold);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  box-shadow: var(--shadow-panel);
+}
+
+.winter-heater-btn.show-emote .heater-dog-emote {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+html.dog-heater-busy [data-dog-sprite] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Shared courier leap styling (works outside Print Wizard modal too) */
+.dog-leap-courier {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dog-leap-courier[data-dir='-1'] .dog-svg {
+  transform: scaleX(1);
+}
+
+.dog-leap-courier[data-dir='1'] .dog-svg {
+  transform: scaleX(-1);
+}
+
+.dog-leap-courier .dog-paw-l {
+  animation: dog-paw-step 0.18s steps(2, end) infinite;
+}
+
+.dog-leap-courier .dog-paw-r {
+  animation: dog-paw-step 0.18s steps(2, end) infinite 0.09s;
+}
+
+.dog-leap-courier .dog-head {
+  animation: dog-walk-bob 0.18s steps(2, end) infinite;
+}
+
+html.fx-reduced .winter-heater-btn,
+html.fx-reduced .winter-heater-btn *,
+html.fx-reduced .heater-dog-emote,
+html.fx-reduced .winter-heater-snow {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-heater-btn,
+  .winter-heater-btn *,
+  .heater-dog-emote,
+  .winter-heater-snow {
+    transition: none !important;
+    animation: none !important;
+  }
 }
 
 .identity-titles {
@@ -896,6 +1198,36 @@ html.fx-reduced .avatar-badge-container[data-fx]::after {
   font-weight: 700;
 }
 
+.tag.is-filter-hit {
+  border-color: var(--accent-amber) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-amber) 45%, transparent);
+}
+
+.stack-filter-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.stack-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.stack-filter-chip-x {
+  font-weight: 700;
+  opacity: 0.78;
+  line-height: 1;
+}
+
+.stack-filter-chip:hover .stack-filter-chip-x {
+  opacity: 1;
+}
+
 .stack-filter-bar {
   display: flex;
   align-items: center;
@@ -962,10 +1294,16 @@ html.fx-reduced .avatar-badge-container[data-fx]::after {
   transform: translateX(-50%) translateY(0);
 }
 
-/* Fluent 2 Acrylic & Colored Badges */
+/* Fluent 2 Acrylic, Winter Glass & Shared Colored Badges */
 :root[data-theme="fluent-dark"] .card {
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-radius: 10px;
+}
+
+:root[data-theme="seasonal-winter"] .card {
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
   border-radius: 10px;
 }
 
@@ -975,60 +1313,275 @@ html.fx-reduced .avatar-badge-container[data-fx]::after {
   border-radius: 12px;
 }
 
-:root[data-theme="fluent-dark"] .tag {
+:is(:root[data-theme="fluent-dark"], :root[data-theme="seasonal-winter"]) .tag {
   border-radius: 5px;
   font-weight: 600;
   border-width: 1px;
 }
 
-:root[data-theme="fluent-dark"] .tag[data-tag*="NET"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="C#"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="WPF"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="AvaloniaUI"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Blazor"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="MAUI"] {
+/* Purple: .NET, UI & Web Frameworks */
+:is(:root[data-theme="fluent-dark"], :root[data-theme="seasonal-winter"]) .tag:is(
+  [data-tag*="NET" i],
+  [data-tag*="C#" i],
+  [data-tag*="WPF" i],
+  [data-tag*="AvaloniaUI" i],
+  [data-tag*="Blazor" i],
+  [data-tag*="MAUI" i],
+  [data-tag*="NuGet" i],
+  [data-tag*="TypeScript" i],
+  [data-tag*="Vue" i],
+  [data-tag*="Svelte" i],
+  [data-tag*="Astro" i],
+  [data-tag*="Tauri" i],
+  [data-tag*="Vite" i]
+) {
   background: rgba(168, 85, 247, 0.18);
   border-color: rgba(168, 85, 247, 0.45);
   color: #e9d5ff;
 }
 
-:root[data-theme="fluent-dark"] .tag[data-tag*="Linux"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="NixOS"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="WSL"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Windows"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Ghost"] {
+/* Sky Blue: OS, Systems & Networking */
+:is(:root[data-theme="fluent-dark"], :root[data-theme="seasonal-winter"]) .tag:is(
+  [data-tag*="Linux" i],
+  [data-tag*="NixOS" i],
+  [data-tag*="Proxmox" i],
+  [data-tag*="Hyper-V" i],
+  [data-tag*="LXC" i],
+  [data-tag*="WSL" i],
+  [data-tag*="Windows" i],
+  [data-tag*="Ghost" i],
+  [data-tag*="ZeroTier" i],
+  [data-tag*="NetBird" i],
+  [data-tag*="Caddy" i],
+  [data-tag*="Virtualization" i],
+  [data-tag*="System Admin" i],
+  [data-tag*="UrBackup" i],
+  [data-tag*="Self-hosting" i],
+  [data-tag*="Networking" i],
+  [data-tag*="Simple Server" i]
+) {
   background: rgba(56, 189, 248, 0.18);
   border-color: rgba(56, 189, 248, 0.45);
   color: #bae6fd;
 }
 
-:root[data-theme="fluent-dark"] .tag[data-tag*="CI/CD"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Docker"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="DevOps"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Git"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="PowerShell"] {
+/* Warm Amber: Automation, DevOps & Architecture */
+:is(:root[data-theme="fluent-dark"], :root[data-theme="seasonal-winter"]) .tag:is(
+  [data-tag*="CI/CD" i],
+  [data-tag*="Docker" i],
+  [data-tag*="DevOps" i],
+  [data-tag*="Git" i],
+  [data-tag*="PowerShell" i],
+  [data-tag*="PWSH" i],
+  [data-tag*="Bash" i],
+  [data-tag*="just" i],
+  [data-tag*="Preflight" i],
+  [data-tag*="task" i],
+  [data-tag*="bun" i],
+  [data-tag*="pnpm" i],
+  [data-tag*="vitest" i],
+  [data-tag*="Unit Testing" i],
+  [data-tag*="Microservices" i],
+  [data-tag*="Architecture" i],
+  [data-tag*="Design Patterns" i],
+  [data-tag*="Postman" i],
+  [data-tag*="Swagger" i]
+) {
   background: rgba(245, 158, 11, 0.18);
   border-color: rgba(245, 158, 11, 0.45);
   color: #fde68a;
 }
 
-:root[data-theme="fluent-dark"] .tag[data-tag*="AI"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Claude"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Gemini"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="LLM"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Ollama"] {
+/* Berry Rose: AI, LLMs & Agents */
+:is(:root[data-theme="fluent-dark"], :root[data-theme="seasonal-winter"]) .tag:is(
+  [data-tag*="AI" i],
+  [data-tag*="Claude" i],
+  [data-tag*="Gemini" i],
+  [data-tag*="GPT" i],
+  [data-tag*="DeepSeek" i],
+  [data-tag*="Qwen" i],
+  [data-tag*="Llama" i],
+  [data-tag*="LLM" i],
+  [data-tag*="Ollama" i],
+  [data-tag*="LM Studio" i],
+  [data-tag*="MCP" i],
+  [data-tag*="Hermes" i],
+  [data-tag*="Grok" i],
+  [data-tag*="Dots" i],
+  [data-tag*="Muse" i],
+  [data-tag*="агент" i],
+  [data-tag*="Бот" i],
+  [data-tag*="Bot" i],
+  [data-tag*="Мультиагент" i],
+  [data-tag*="ШІ" i]
+) {
   background: rgba(244, 63, 94, 0.18);
   border-color: rgba(244, 63, 94, 0.45);
   color: #fecdd3;
 }
 
-:root[data-theme="fluent-dark"] .tag[data-tag*="Embedded"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Renesas"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Home Assistant"],
-:root[data-theme="fluent-dark"] .tag[data-tag*="Hardware"] {
+/* Mint Teal: Embedded, Hardware & Special Ops */
+:is(:root[data-theme="fluent-dark"], :root[data-theme="seasonal-winter"]) .tag:is(
+  [data-tag*="Embedded" i],
+  [data-tag*="Renesas" i],
+  [data-tag*="GreenPAK" i],
+  [data-tag*="Home Assistant" i],
+  [data-tag*="Hardware" i],
+  [data-tag*="MilTech" i],
+  [data-tag*="Demining" i],
+  [data-tag*="розмінування" i],
+  [data-tag*="Electronics" i],
+  [data-tag*="Цифрова" i],
+  [data-tag*="Digital" i],
+  [data-tag*="Datasheet" i],
+  [data-tag*="Осцилограф" i],
+  [data-tag*="Oscilloscope" i],
+  [data-tag*="Visual Programming" i]
+) {
   background: rgba(45, 212, 191, 0.18);
   border-color: rgba(45, 212, 191, 0.45);
   color: #99f6e4;
+}
+
+/* Winter Festive Mini-Ornaments on Selected Toolset Badges */
+:root[data-theme="seasonal-winter"] .tag[data-ornament] {
+  position: relative;
+}
+
+:root[data-theme="seasonal-winter"] .tag[data-ornament]::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: 4px;
+  width: 2px;
+  height: 3px;
+  background: #cbd5e1;
+  pointer-events: none;
+  z-index: 2;
+}
+
+:root[data-theme="seasonal-winter"] .tag[data-ornament]::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+  transform-origin: 50% 0%;
+  transition: transform 0.25s ease;
+}
+
+:root[data-theme="seasonal-winter"] .tag[data-ornament="0"]::after {
+  background: radial-gradient(circle at 35% 30%, #fef08a, #eab308);
+  box-shadow: 0 0 6px rgba(250, 204, 21, 0.75);
+}
+
+:root[data-theme="seasonal-winter"] .tag[data-ornament="1"]::after {
+  background: radial-gradient(circle at 35% 30%, #fecaca, #ef4444);
+  box-shadow: 0 0 6px rgba(248, 113, 113, 0.75);
+}
+
+:root[data-theme="seasonal-winter"] .tag[data-ornament="2"]::after {
+  background: radial-gradient(circle at 35% 30%, #a7f3d0, #10b981);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.75);
+}
+
+:root[data-theme="seasonal-winter"] .tag[data-ornament="3"]::after {
+  background: radial-gradient(circle at 35% 30%, #e0f2fe, #38bdf8);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.75);
+}
+
+:root[data-theme="seasonal-winter"] .tag[data-ornament]:hover::after {
+  transform: rotate(-14deg);
+}
+
+/* Winter Snow Dusting / Caps sitting naturally ON TOP of Header, Cards, and Avatar Borders */
+:root[data-theme="seasonal-winter"] .site-header::before,
+:root[data-theme="seasonal-winter"] .card::before {
+  content: "";
+  position: absolute;
+  top: -14px;
+  left: 4px;
+  right: 4px;
+  height: 17px;
+  pointer-events: none;
+  z-index: 3;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: var(--snow-cap-url, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 18' preserveAspectRatio='none'%3E%3Cpath d='M14,15 C36,4 78,2 124,6 C158,9 182,13 206,15 Z' fill='%23f8fafc' fill-opacity='0.93'/%3E%3C/svg%3E"));
+  filter: drop-shadow(0 1px 3px rgba(186, 230, 253, 0.25));
+  transition: opacity 0.28s ease;
+}
+
+:root[data-theme="seasonal-winter"] .avatar-frame-wrap::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 6px;
+  right: 6px;
+  height: 13px;
+  pointer-events: none;
+  z-index: 4;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-image: var(--snow-cap-url, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 18' preserveAspectRatio='none'%3E%3Cpath d='M24,15 Q92,3 176,15 Z' fill='%23f8fafc' fill-opacity='0.9'/%3E%3C/svg%3E"));
+  transition: opacity 0.28s ease;
+}
+
+html.is-snow-settling .site-header::before,
+html.is-snow-settling .card::before,
+html.is-snow-settling .avatar-frame-wrap::before {
+  opacity: 0.35;
+}
+
+/* Full-Width Growing Randomized Snow Mountains Below Footer */
+.winter-snow-mountains {
+  display: none;
+  position: relative;
+  width: 100%;
+  height: 92px;
+  margin-top: auto;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+:root[data-theme="seasonal-winter"] .winter-snow-mountains {
+  display: block;
+}
+
+.winter-mountains-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: center bottom;
+  transform: scaleY(var(--snow-growth, 0.42));
+  transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.fx-reduced .winter-mountains-svg {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-mountains-svg {
+    transition: none !important;
+  }
+}
+
+/* Secret Winter Setting: Toggle off snow drifts, mountains, garlands & badge baubles */
+html.fx-no-winter-decor .winter-garland,
+html.fx-no-winter-decor .winter-heater-snow,
+html.fx-no-winter-decor .winter-snow-mountains,
+html.fx-no-winter-decor .site-header::before,
+html.fx-no-winter-decor .card::before,
+html.fx-no-winter-decor .avatar-frame-wrap::before,
+html.fx-no-winter-decor .tag[data-ornament]::before,
+html.fx-no-winter-decor .tag[data-ornament]::after {
+  display: none !important;
 }
 
 /* Experience Timeline */
@@ -1816,6 +2369,82 @@ html.mode-full-reading .toolset-expand-btn {
   }
 }
 
+.print-cv-header,
+.print-colophon,
+.toolset-label-print {
+  display: none;
+}
+
+.job-current-badge {
+  background: rgba(126, 231, 135, 0.15);
+  border-color: var(--status-ok);
+  color: var(--status-ok);
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+.edu-degree {
+  color: var(--text-white);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.edu-inst {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.edu-langs-section {
+  margin-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.5rem;
+}
+
+.edu-langs-label {
+  font-size: 11px;
+  color: var(--accent-dim);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.edu-lang-wrap {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.edu-lang-pill {
+  background: var(--tag-bg);
+  border: 1px solid var(--tag-border);
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edu-lang-name {
+  font-weight: 700;
+  color: var(--accent-amber);
+}
+
+.edu-lang-level {
+  color: var(--text-muted);
+  font-size: 10.5px;
+}
+
+html.fx-reduced .tag[data-ornament]::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag[data-ornament]::after {
+    transition: none !important;
+  }
+}
+
 /* ==========================================================================
    PERFECT A4 PRINT / PDF EXPORT STYLESHEET
    ========================================================================== */
@@ -1844,18 +2473,24 @@ html.mode-full-reading .toolset-expand-btn {
     --shadow-panel: none !important;
   }
 
-  /* Real page margins on every page */
+  /* Real page margins and suppress browser default URL/date/title header-footer marks */
   @page {
     size: A4 portrait;
-    margin: 10mm 12mm;
+    margin: 11mm 13mm;
+    @top-left { content: none; }
+    @top-center { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-center { content: none; }
+    @bottom-right { content: none; }
   }
 
   html, body {
     background: #ffffff !important;
     color: #111827 !important;
     font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
-    font-size: 8.4pt !important;
-    line-height: 1.32 !important;
+    font-size: 8.6pt !important;
+    line-height: 1.36 !important;
     padding: 0 !important;
     margin: 0 !important;
     width: 100% !important;
@@ -1869,11 +2504,22 @@ html.mode-full-reading .toolset-expand-btn {
   canvas,
   .site-header,
   .site-footer,
+  .site-header::before,
+  .card::before,
+  .avatar-frame-wrap::before,
+  .winter-garland,
+  .winter-heater-btn,
+  .winter-heater-snow,
+  .winter-snow-mountains,
+  .winter-stocking-btn,
+  .heater-dog-emote,
   .snow-container,
   .modal-overlay,
   #modal-print-wizard,
   #modal-cmdk,
   .stack-filter-bar,
+  .identity-card,
+  .contacts-card,
   .ua-row,
   .ua-badge,
   .ua-tryzub-tile,
@@ -1889,7 +2535,9 @@ html.mode-full-reading .toolset-expand-btn {
   .copy-btn,
   .job-chevron-btn,
   .job-chevron,
+  .job-current-badge,
   .toolset-expand-btn,
+  .toolset-label,
   .joke-spoiler-toggle,
   .screen-only-joke,
   .job-details-divider,
@@ -1897,12 +2545,23 @@ html.mode-full-reading .toolset-expand-btn {
   .page-loading-bar,
   .reading-progress-bar,
   .nav-loading-pill,
-  .print-hide-meta {
+  .print-hide-meta,
+  .job-collapsible.print-job-hidden {
     display: none !important;
   }
 
+  .tag[data-ornament]::before,
+  .tag[data-ornament]::after {
+    content: none !important;
+    display: none !important;
+    width: auto !important;
+    height: auto !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
   /* Force full expansion of collapsible content in print */
-  .job-collapsible,
+  .job-collapsible:not(.print-job-hidden),
   .job-details-body {
     display: block !important;
     opacity: 1 !important;
@@ -1912,7 +2571,7 @@ html.mode-full-reading .toolset-expand-btn {
   .toolsets-extra-collapse {
     display: flex !important;
     flex-direction: column !important;
-    gap: 0.3rem !important;
+    gap: 3pt !important;
   }
 
   /* Show lightbulb punchline ONLY when humor is included */
@@ -1925,18 +2584,10 @@ html.mode-full-reading .toolset-expand-btn {
   }
 
   /* Force Chromium details-content open in print */
-  details::details-content {
+  details:not(.print-job-hidden)::details-content {
     display: block !important;
     content-visibility: visible !important;
     height: auto !important;
-  }
-
-  .job-collapsible {
-    padding: 0 0 0 8px !important;
-    background: transparent !important;
-    border: none !important;
-    border-left: 1.5px solid #cbd5e1 !important;
-    border-radius: 0 !important;
   }
 
   /* Strip all shadows, glows, and filters in print mode */
@@ -1970,36 +2621,10 @@ html.mode-full-reading .toolset-expand-btn {
   body.no-print-edu .edu-lang-card,
   body.no-print-asp .aspirations-card,
   body.no-print-bio .humor-bio-card,
-  body.no-print-photo .avatar-badge-container,
+  body.no-print-photo .print-photo-wrap,
   body.no-print-socials .print-social-extra,
   body.no-print-humor .bio-fun-block {
     display: none !important;
-  }
-
-  /* Compact ATS mode */
-  body.print-compact {
-    font-size: 7.8pt !important;
-    line-height: 1.24 !important;
-  }
-
-  body.print-compact .avatar-badge-container,
-  body.print-compact .aspirations-card,
-  body.print-compact .humor-bio-card,
-  body.print-compact .job-summary {
-    display: none !important;
-  }
-
-  body.print-compact .bento-grid {
-    gap: 5px 12px !important;
-  }
-
-  body.print-compact .card {
-    margin-bottom: 4px !important;
-  }
-
-  body.print-compact .job-duties li {
-    font-size: 7.5pt !important;
-    line-height: 1.22 !important;
   }
 
   /* Prevent non-CV page printing */
@@ -2017,13 +2642,99 @@ html.mode-full-reading .toolset-expand-btn {
     text-align: center;
   }
 
-  /* Classic Full-Width A4 Flow with Top Header Strip */
-  .bento-grid {
+  /* Executive Top Header Strip (continuous full-width divider) */
+  .print-cv-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 14pt !important;
+    padding-bottom: 8pt !important;
+    margin-bottom: 10pt !important;
+    border-bottom: 1.5pt solid #1e3a8a !important;
+    break-inside: avoid !important;
+  }
+
+  .print-header-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10pt !important;
+    min-width: 0 !important;
+  }
+
+  .print-photo-wrap {
+    flex-shrink: 0 !important;
+  }
+
+  .print-avatar-img {
+    width: 56px !important;
+    height: 56px !important;
+    border-radius: 6px !important;
+    object-fit: cover !important;
+    object-position: center 15% !important;
+    border: 1px solid #cbd5e1 !important;
+    display: block !important;
+  }
+
+  .print-identity-text {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2pt !important;
+  }
+
+  .print-identity-text h1 {
+    color: #0f172a !important;
+    font-size: 15pt !important;
+    font-weight: 800 !important;
+    line-height: 1.12 !important;
+    margin: 0 !important;
+  }
+
+  .print-identity-text h2 {
+    color: #1e40af !important;
+    font-size: 9.5pt !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    margin: 0 !important;
+  }
+
+  .print-location {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3.5pt !important;
+    font-size: 8pt !important;
+    color: #475569 !important;
+    margin-top: 1pt !important;
+  }
+
+  .print-header-contacts {
     display: grid !important;
-    grid-template-columns: 1.35fr 1fr !important;
-    gap: 6px 16px !important;
+    grid-template-columns: auto !important;
+    gap: 2pt !important;
+    justify-items: end !important;
+    flex-shrink: 0 !important;
+  }
+
+  .print-contact-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4pt !important;
+    font-size: 7.9pt !important;
+    color: #1e293b !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+  }
+
+  .print-contact-item svg {
+    color: #1e40af !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Single-Column Executive Flow */
+  .bento-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10pt !important;
     width: 100% !important;
-    align-items: start !important;
   }
 
   .col-sidebar,
@@ -2031,130 +2742,42 @@ html.mode-full-reading .toolset-expand-btn {
     display: contents !important;
   }
 
-  .identity-card {
-    grid-column: 1 !important;
-    order: 1 !important;
-    padding-bottom: 6px !important;
-    border-bottom: 1.5px solid #0f172a !important;
-  }
-
-  .contacts-card {
-    grid-column: 2 !important;
-    order: 2 !important;
-    padding-bottom: 6px !important;
-    border-bottom: 1.5px solid #0f172a !important;
-  }
-
-  .contacts-card .card-title {
-    display: none !important;
-  }
-
-  .experience-card,
-  .toolsets-card,
-  .edu-lang-card,
-  .aspirations-card,
-  .humor-bio-card {
-    grid-column: 1 / -1 !important;
-  }
-
-  .toolsets-card { order: 3 !important; }
-  .edu-lang-card { order: 4 !important; }
-  .aspirations-card { order: 5 !important; }
-  .experience-card { order: 6 !important; }
-  .humor-bio-card { order: 7 !important; }
+  .toolsets-card { order: 1 !important; }
+  .experience-card { order: 2 !important; }
+  .edu-lang-card { order: 3 !important; }
+  .aspirations-card { order: 4 !important; }
+  .humor-bio-card { order: 5 !important; }
 
   .card {
     background: #ffffff !important;
     border: none !important;
     border-radius: 0 !important;
     padding: 0 !important;
-    margin-bottom: 6px !important;
-    gap: 0.35rem !important;
+    margin: 0 !important;
+    gap: 4pt !important;
     break-inside: auto !important;
     page-break-inside: auto !important;
   }
 
-  /* Compact Identity Header Strip (Avatar beside Name/Title) */
-  .print-identity-header {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    text-align: left !important;
-    gap: 10px !important;
-    border-bottom: none !important;
-    padding-bottom: 0 !important;
-    margin-bottom: 2px !important;
-  }
-
-  .avatar-frame-wrap {
-    width: auto !important;
-    margin: 0 !important;
-  }
-
-  .avatar-badge-container {
-    width: 64px !important;
-    height: 64px !important;
-    min-width: 64px !important;
-    max-height: 64px !important;
-    border: 1px solid #cbd5e1 !important;
-    border-radius: 6px !important;
-    margin: 0 !important;
-    aspect-ratio: 1 / 1 !important;
-  }
-
-  .avatar-img {
-    border-radius: 5px !important;
-    width: 100% !important;
-    height: 100% !important;
-    object-fit: cover !important;
-    object-position: center 15% !important;
-  }
-
-  .identity-titles {
-    align-items: flex-start !important;
-    text-align: left !important;
-    gap: 2px !important;
-  }
-
-  .identity-titles h1 {
-    color: #0f172a !important;
-    font-size: 14pt !important;
-    font-weight: 800 !important;
-    line-height: 1.15 !important;
-    margin: 0 !important;
-  }
-
-  .identity-titles h2 {
-    color: #1e40af !important;
+  .card-title {
+    color: #1e3a8a !important;
     font-size: 9pt !important;
-    font-weight: 600 !important;
-    margin: 0 !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.6px !important;
+    border-bottom: 0.75pt solid #cbd5e1 !important;
+    padding-bottom: 2.5pt !important;
+    margin-bottom: 4pt !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 
-  .motto-banner {
-    display: none !important;
+  .card-title svg {
+    width: 11px !important;
+    height: 11px !important;
+    color: #1e40af !important;
   }
 
-  .key-value-list {
-    font-size: 8pt !important;
-    gap: 1.5px !important;
-  }
-
-  .kv-row {
-    grid-template-columns: 62px 1fr !important;
-    gap: 4px !important;
-  }
-
-  .kv-key {
-    color: #475569 !important;
-    font-weight: 600 !important;
-  }
-
-  .kv-value {
-    color: #0f172a !important;
-  }
-
-  /* Pagination rules: allow cards & jobs to flow, keep only atomic lines intact */
+  /* Pagination rules: keep headers attached and bullets atomic */
   .experience-card,
   .toolsets-card,
   .aspirations-card,
@@ -2166,62 +2789,136 @@ html.mode-full-reading .toolset-expand-btn {
     page-break-inside: auto !important;
   }
 
-  .identity-card,
-  .contacts-card,
   .job-header,
+  .job-summary-header {
+    break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
   .job-duties li,
   .toolset-row,
+  .edu-item,
   .joke-box {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }
 
-  .card-title {
-    color: #0f172a !important;
-    font-size: 8.5pt !important;
-    font-weight: 700 !important;
-    border-bottom: 1.5px solid #0f172a !important;
-    padding-bottom: 2px !important;
-    margin-bottom: 4px !important;
-    break-after: avoid !important;
-    page-break-after: avoid !important;
+  /* Toolsets: Clean Human-Readable Labels & Inline Comma-Separated Skills */
+  .toolset-grid {
+    gap: 3pt !important;
   }
 
-  /* Experience Section for Print */
+  .toolset-row {
+    grid-template-columns: 124px minmax(0, 1fr) !important;
+    gap: 6pt !important;
+    align-items: baseline !important;
+  }
+
+  .toolset-label-print {
+    display: inline !important;
+    color: #1e293b !important;
+    font-size: 8pt !important;
+    font-weight: 700 !important;
+  }
+
+  .toolsets-card .tags-wrap {
+    display: block !important;
+    margin: 0 !important;
+    line-height: 1.32 !important;
+  }
+
+  .toolsets-card .tag {
+    display: inline !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    font-size: 8pt !important;
+    font-weight: 400 !important;
+    color: #1f2937 !important;
+    white-space: normal !important;
+  }
+
+  .toolsets-card .tag:not(:last-child)::after {
+    content: ", " !important;
+    display: inline !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #64748b !important;
+  }
+
+  /* Experience Section for Print: Clean Full-Width Executive Layout */
   .timeline {
-    gap: 0.45rem !important;
+    gap: 7pt !important;
+  }
+
+  .job-collapsible {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
   }
 
   .job-item::before,
   .job-collapsible::before {
-    background-color: #0f172a !important;
-    border: none !important;
-    width: 5px !important;
-    height: 5px !important;
-    left: -3.25px !important;
-    top: 4px !important;
+    display: none !important;
+  }
+
+  .job-summary-header {
+    gap: 1.5pt !important;
   }
 
   .job-title {
     color: #0f172a !important;
-    font-size: 9.2pt !important;
+    font-size: 9.4pt !important;
     font-weight: 700 !important;
   }
 
   .job-company {
     color: #1e40af !important;
+    font-size: 9pt !important;
     font-weight: 600 !important;
   }
 
   .job-period {
     color: #475569 !important;
     font-size: 8pt !important;
+    font-weight: 600 !important;
+  }
+
+  .job-stack-wrap {
+    display: block !important;
+    margin-top: 1pt !important;
+    line-height: 1.25 !important;
+  }
+
+  .job-stack-wrap .tag {
+    display: inline !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    font-size: 7.5pt !important;
+    font-weight: 500 !important;
+    color: #475569 !important;
+    white-space: normal !important;
+  }
+
+  .job-stack-wrap .tag:not(:last-child)::after {
+    content: " · ";
+    color: #94a3b8;
   }
 
   .job-summary {
     color: #334155 !important;
-    font-size: 8pt !important;
-    margin: 1.5px 0 !important;
+    font-size: 8.1pt !important;
+    margin: 2pt 0 1.5pt !important;
+    line-height: 1.32 !important;
   }
 
   .details-section-label {
@@ -2229,86 +2926,254 @@ html.mode-full-reading .toolset-expand-btn {
   }
 
   .job-duties {
-    margin-top: 2px !important;
-    gap: 1.5px !important;
+    margin-top: 2pt !important;
+    gap: 1.5pt !important;
   }
 
   .job-duties li {
     color: #1f2937 !important;
-    font-size: 8pt !important;
-    padding-left: 0.65rem !important;
+    font-size: 8.1pt !important;
+    padding-left: 8pt !important;
     margin-bottom: 0 !important;
-    line-height: 1.28 !important;
+    line-height: 1.32 !important;
   }
 
   .job-duties li::before {
-    color: #475569 !important;
-  }
-
-  /* Tags in Print */
-  .tags-wrap {
-    gap: 2.5px !important;
-    margin-top: 2px !important;
-  }
-
-  .tag {
-    background: #f1f5f9 !important;
-    border: 1px solid #cbd5e1 !important;
-    color: #0f172a !important;
-    font-size: 7pt !important;
-    padding: 0.5px 4px !important;
-    border-radius: 2px !important;
-  }
-
-  /* Toolset in Print */
-  .toolset-grid {
-    gap: 0.3rem !important;
-  }
-
-  .toolset-row {
-    grid-template-columns: 145px minmax(0, 1fr) !important;
-    gap: 8px !important;
-  }
-
-  .toolset-label {
-    color: #334155 !important;
-    font-size: 7.8pt !important;
+    content: "•" !important;
+    color: #1e40af !important;
   }
 
   /* Education & Languages in full width */
-  .edu-lang-card .timeline {
+  .edu-timeline {
     display: grid !important;
     grid-template-columns: repeat(3, 1fr) !important;
-    gap: 8px !important;
+    gap: 10pt !important;
   }
 
-  .edu-lang-card .job-item {
-    border-left: 1.5px solid #cbd5e1 !important;
-    padding-left: 6px !important;
+  .edu-item {
+    border-left: 1.5pt solid #cbd5e1 !important;
+    padding-left: 6pt !important;
+    gap: 1.5pt !important;
   }
 
-  /* Humor Box in Print (when enabled) */
-  .joke-box {
-    background: #f8fafc !important;
-    border: 1px solid #cbd5e1 !important;
-    border-radius: 4px !important;
-    padding: 4px 8px !important;
-    margin-bottom: 4px !important;
-  }
-
-  .joke-question {
+  .edu-degree {
     color: #0f172a !important;
     font-size: 8.2pt !important;
     font-weight: 700 !important;
   }
 
+  .edu-inst {
+    color: #475569 !important;
+    font-size: 7.7pt !important;
+  }
+
+  .edu-langs-section {
+    margin-top: 4pt !important;
+    padding-top: 4pt !important;
+    border-top: 0.5pt solid #e2e8f0 !important;
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 8pt !important;
+    flex-wrap: wrap !important;
+  }
+
+  .edu-langs-label {
+    color: #1e293b !important;
+    font-size: 8pt !important;
+    margin: 0 !important;
+  }
+
+  .edu-lang-wrap {
+    gap: 10pt !important;
+  }
+
+  .edu-lang-pill {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    font-size: 8pt !important;
+    gap: 3pt !important;
+  }
+
+  .edu-lang-name {
+    color: #0f172a !important;
+  }
+
+  .edu-lang-level {
+    color: #475569 !important;
+    font-size: 8pt !important;
+  }
+
+  /* Aspirations & Humor in Print */
+  .aspirations-card p,
+  .aspiration-item,
+  .humor-bio-card p {
+    font-size: 8.1pt !important;
+    line-height: 1.32 !important;
+    color: #1f2937 !important;
+  }
+
+  .aspiration-area {
+    color: #1e40af !important;
+  }
+
+  .humor-bio-card .tag {
+    background: #f1f5f9 !important;
+    border: 0.5pt solid #cbd5e1 !important;
+    color: #1f2937 !important;
+    font-size: 7.4pt !important;
+    padding: 0.5pt 4pt !important;
+    border-radius: 2pt !important;
+  }
+
+  .joke-box {
+    background: #f8fafc !important;
+    border: 0.75pt solid #cbd5e1 !important;
+    border-radius: 3pt !important;
+    padding: 4pt 7pt !important;
+    margin-bottom: 3pt !important;
+  }
+
+  .joke-question {
+    color: #0f172a !important;
+    font-size: 8.1pt !important;
+    font-weight: 700 !important;
+  }
+
   .joke-punchline {
     background: transparent !important;
-    border-left: 2px solid #1e40af !important;
+    border-left: 2pt solid #1e40af !important;
     color: #1e3a8a !important;
-    padding: 2px 6px !important;
+    padding: 1.5pt 6pt !important;
     font-size: 7.8pt !important;
-    margin-top: 2px !important;
+    margin-top: 2pt !important;
+  }
+
+  /* 1-Page Executive Preset (exact 1 A4 page fit with photo, skills, 2 jobs, edu) */
+  body.print-one-page {
+    font-size: 7.9pt !important;
+    line-height: 1.24 !important;
+  }
+
+  body.print-one-page .print-cv-header {
+    padding-bottom: 5pt !important;
+    margin-bottom: 6pt !important;
+  }
+
+  body.print-one-page .print-avatar-img {
+    width: 48px !important;
+    height: 48px !important;
+  }
+
+  body.print-one-page .print-identity-text h1 {
+    font-size: 13.5pt !important;
+  }
+
+  body.print-one-page .print-identity-text h2 {
+    font-size: 8.8pt !important;
+  }
+
+  body.print-one-page .bento-grid {
+    gap: 6pt !important;
+  }
+
+  body.print-one-page .card {
+    gap: 2.5pt !important;
+  }
+
+  body.print-one-page .card-title {
+    font-size: 8.3pt !important;
+    padding-bottom: 1.5pt !important;
+    margin-bottom: 2.5pt !important;
+  }
+
+  body.print-one-page .toolset-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 2.5pt 12pt !important;
+  }
+
+  body.print-one-page .toolsets-extra-collapse {
+    display: contents !important;
+  }
+
+  body.print-one-page .toolset-row {
+    grid-template-columns: 98px minmax(0, 1fr) !important;
+    gap: 4pt !important;
+  }
+
+  body.print-one-page .toolset-label-print,
+  body.print-one-page .toolsets-card .tag {
+    font-size: 7.3pt !important;
+    line-height: 1.22 !important;
+  }
+
+  body.print-one-page .timeline {
+    gap: 5pt !important;
+  }
+
+  body.print-one-page .job-title {
+    font-size: 8.8pt !important;
+  }
+
+  body.print-one-page .job-company {
+    font-size: 8.4pt !important;
+  }
+
+  body.print-one-page .job-summary {
+    font-size: 7.6pt !important;
+    margin: 1pt 0 !important;
+    line-height: 1.24 !important;
+  }
+
+  body.print-one-page .job-duties {
+    gap: 1pt !important;
+  }
+
+  body.print-one-page .job-duties li {
+    font-size: 7.6pt !important;
+    line-height: 1.24 !important;
+  }
+
+  body.print-one-page .job-stack-wrap .tag {
+    font-size: 7.1pt !important;
+  }
+
+  body.print-one-page .edu-degree {
+    font-size: 7.7pt !important;
+  }
+
+  body.print-one-page .edu-inst,
+  body.print-one-page .edu-langs-label,
+  body.print-one-page .edu-lang-pill,
+  body.print-one-page .edu-lang-level {
+    font-size: 7.3pt !important;
+  }
+
+  body.print-one-page .print-colophon {
+    margin-top: 5pt !important;
+    padding-top: 3.5pt !important;
+    font-size: 7pt !important;
+  }
+
+  /* Professional Print Colophon */
+  .print-colophon {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    margin-top: 10pt !important;
+    padding-top: 5pt !important;
+    border-top: 0.5pt solid #cbd5e1 !important;
+    font-size: 7.4pt !important;
+    color: #64748b !important;
+    break-inside: avoid !important;
+  }
+
+  .print-colophon-source,
+  .print-colophon-date {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 3.5pt !important;
   }
 
   /* Links in Print */

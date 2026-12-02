@@ -40,7 +40,16 @@
     let lastTime = 0;
     let isEnabled = localStorage.getItem('kfolio_bg_fx') !== 'false';
     let interact = localStorage.getItem('kfolio_bg_interact') !== 'false';
-    const isReduced = () => document.documentElement.classList.contains('fx-reduced');
+    let snowLevel = localStorage.getItem('kfolio_snow_level') || 'normal';
+    const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const isReduced = () =>
+      document.documentElement.classList.contains('fx-reduced') || reduceMotionQuery.matches;
+
+    function getSnowConfig() {
+      if (snowLevel === 'light') return { factor: 0.45, speed: 0.75, wind: 0, burst: 45 };
+      if (snowLevel === 'blizzard') return { factor: 1.65, speed: 1.45, wind: 0.55, burst: 110 };
+      return { factor: 1, speed: 1, wind: 0, burst: 75 };
+    }
 
     const mouse = { x: -1000, y: -1000, active: false };
 
@@ -68,32 +77,40 @@
 
     // Particles list
     let particles = [];
+    let burstParticles = [];
+
+    function makeSnowParticle(burst = false) {
+      const depth = 0.35 + Math.random() * 0.65;
+      const isCrystal = depth > 0.62 && Math.random() < (burst ? 0.35 : 0.34);
+      return {
+        x: Math.random() * width,
+        y: burst ? -10 - Math.random() * 180 : Math.random() * height,
+        depth: depth,
+        vx: burst ? (Math.random() - 0.5) * 1.1 : (Math.random() - 0.5) * 0.6 * depth,
+        vy: burst ? (1.6 + Math.random() * 2.2) * depth : (Math.random() * 0.85 + 0.55) * depth,
+        swayAngle: Math.random() * Math.PI * 2,
+        swaySpeed: (Math.random() * 0.02 + 0.008) * depth,
+        swayRadius: (Math.random() * 0.75 + 0.35) * depth,
+        radius: isCrystal ? (Math.random() * 2.1 + 2.8) * depth : (Math.random() * 1.9 + 0.9) * depth,
+        alpha: (Math.random() * 0.5 + 0.35) * (0.55 + 0.45 * depth),
+        tint: isCrystal && Math.random() < 0.4 ? '186, 230, 253' : '240, 249, 255',
+        isCrystal: isCrystal,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.02,
+        // ambient (non-snow) scenes: slow drift in any direction, twinkling size
+        dx: (Math.random() - 0.5) * 0.16,
+        dy: (Math.random() - 0.5) * 0.16,
+        size: Math.random() * 2.4 + 1.3,
+        phase: Math.random() * Math.PI * 2,
+        phaseSpeed: Math.random() * 0.025 + 0.008
+      };
+    }
 
     function initParticles() {
       particles = [];
-      const count = Math.min(Math.floor((width * height) / 14000), 85);
+      const count = Math.min(Math.floor((width * height) / 5800), 225);
       for (let i = 0; i < count; i++) {
-        const isCrystal = Math.random() < 0.28;
-        particles.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          vx: (Math.random() - 0.5) * 0.6,
-          vy: Math.random() * 0.9 + 0.6,
-          swayAngle: Math.random() * Math.PI * 2,
-          swaySpeed: Math.random() * 0.02 + 0.01,
-          swayRadius: Math.random() * 0.8 + 0.4,
-          radius: isCrystal ? Math.random() * 2 + 3 : Math.random() * 1.8 + 0.8,
-          alpha: Math.random() * 0.55 + 0.35,
-          isCrystal: isCrystal,
-          rotation: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 0.02,
-          // ambient (non-snow) scenes: slow drift in any direction, twinkling size
-          dx: (Math.random() - 0.5) * 0.16,
-          dy: (Math.random() - 0.5) * 0.16,
-          size: Math.random() * 2.4 + 1.3,
-          phase: Math.random() * Math.PI * 2,
-          phaseSpeed: Math.random() * 0.025 + 0.008
-        });
+        particles.push(makeSnowParticle(false));
       }
     }
 
@@ -104,7 +121,7 @@
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rotation);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${p.alpha})`;
+      ctx.strokeStyle = `rgba(${p.tint || '255, 255, 255'}, ${p.alpha})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let i = 0; i < 6; i++) {
@@ -129,7 +146,8 @@
     function drawAmbient(color, linkColor, radius, dt) {
       const still = isReduced();
       const focusLerp = 1 - Math.pow(1 - 0.12, dt);
-      for (let i = 0; i < particles.length; i++) {
+      const ambientCount = Math.min(particles.length, 85);
+      for (let i = 0; i < ambientCount; i++) {
         const p = particles[i];
         if (!still) {
           p.x += p.dx * dt;
@@ -202,15 +220,18 @@
 
       if (theme === 'seasonal-winter') {
         // Natural Gentle Falling Snow Scene
+        const cfg = getSnowConfig();
+        const baseCount = Math.min(Math.floor((width * height) / 9000), 135);
+        const snowCount = Math.min(particles.length, Math.max(18, Math.round(baseCount * cfg.factor)));
         ctx.save();
-        for (let i = 0; i < particles.length; i++) {
+        for (let i = 0; i < snowCount; i++) {
           const p = particles[i];
 
           // Natural swaying and falling
           if (!isReduced()) {
             p.swayAngle += p.swaySpeed * dt;
-            p.x += Math.sin(p.swayAngle) * p.swayRadius * dt;
-            p.y += p.vy * dt;
+            p.x += (Math.sin(p.swayAngle) * p.swayRadius + cfg.wind * p.depth) * dt;
+            p.y += p.vy * cfg.speed * dt;
             p.rotation += p.rotSpeed * dt;
           }
 
@@ -238,9 +259,42 @@
           if (p.isCrystal) {
             drawSnowCrystal(p);
           } else {
-            ctx.fillStyle = `rgba(240, 249, 255, ${p.alpha})`;
+            ctx.fillStyle = `rgba(${p.tint || '240, 249, 255'}, ${p.alpha})`;
             ctx.beginPath();
             ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Extra snow cascade bursts from pulling the winter stocking
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const b = burstParticles[i];
+          if (!isReduced()) {
+            b.swayAngle += b.swaySpeed * dt;
+            b.x += (b.vx + Math.sin(b.swayAngle) * b.swayRadius) * dt;
+            b.y += b.vy * dt;
+            b.rotation += b.rotSpeed * dt;
+          }
+          if (interact && mouse.active) {
+            const dx = b.x - mouse.x;
+            const dy = b.y - mouse.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 110 && dist > 0) {
+              const force = (1 - dist / 110) * 1.8 * dt;
+              b.x += (dx / dist) * force;
+              b.y += (dy / dist) * (force * 0.5);
+            }
+          }
+          if (b.y > height + 20) {
+            burstParticles.splice(i, 1);
+            continue;
+          }
+          if (b.isCrystal) {
+            drawSnowCrystal(b);
+          } else {
+            ctx.fillStyle = `rgba(${b.tint || '240, 249, 255'}, ${b.alpha})`;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -285,6 +339,34 @@
       attributes: true,
       attributeFilter: ['data-theme', 'class'],
     });
+    if (typeof reduceMotionQuery.addEventListener === 'function') {
+      reduceMotionQuery.addEventListener('change', requestRedraw);
+    }
+
+    document.addEventListener('kfolio:winter-shake', () => {
+      if (!isEnabled || document.documentElement.getAttribute('data-theme') !== 'seasonal-winter') return;
+      if (isReduced()) {
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].x = Math.random() * width;
+          particles[i].y = Math.random() * height;
+        }
+        requestRedraw();
+        return;
+      }
+      const cfg = getSnowConfig();
+      const maxBurst = cfg.burst * 2;
+      const addCount = Math.min(cfg.burst, Math.max(0, maxBurst - burstParticles.length));
+      for (let i = 0; i < addCount; i++) {
+        burstParticles.push(makeSnowParticle(true));
+      }
+      requestRedraw();
+    });
+
+    window.__setSnowLevel = function (level) {
+      snowLevel = level || 'normal';
+      localStorage.setItem('kfolio_snow_level', snowLevel);
+      requestRedraw();
+    };
 
     startLoop();
 

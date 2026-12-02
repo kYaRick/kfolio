@@ -2,10 +2,13 @@
  * Avatar reveal effect. A canvas over the photo renders a theme-aware filter:
  *  - pixel:    gold mosaic in the PixelTryzub style (dark themes); hover reveals the photo
  *  - halftone: newspaper dots (light theme); hover reveals the photo
- *  - frost:    fogged glass (winter); the pointer wipes it, and it fogs up again
+ *  - frost:    fogged glass (winter); the pointer wipes it, organic frost creeps back,
+ *              and an interactive pixel heater thaws the center while leaving a soft icy rim
  * Colours come from the theme's CSS custom properties, so new themes work too.
  * `data-avatar-fx="locked"` keeps the photo encoded (pixel or halftone) with no reveal.
  */
+
+import { animateDogLeap, getWinterOutfit } from './dog-leap';
 
 type Mode = 'pixel' | 'halftone' | 'frost';
 
@@ -13,8 +16,11 @@ const PITCH = 7; // CSS px per mosaic cell (small avatars use a finer grid)
 const INTRO_MS = 900;
 const FROST_INTRO_MS = 3400;
 const BRUSH = 30; // CSS px wipe radius
-const REFOG_DELAY_MS = 2500; // the glass stays clear for a moment after the last wipe
-const REFOG_MS = 8000; // then the whole wiped area fogs up again as one, eased in and out
+const REFOG_DELAY_MS = 2500; // pause after last wipe before organic refog starts
+const REFOG_REDUCED_DELAY_MS = 12000; // longer pause when motion is reduced
+const REFOG_MS = 6500; // duration of organic frost regrowth across wiped glass
+const THAW_MS = 1800; // heater defrost duration from bottom-right outward
+const REFREEZE_MS = 2600; // refreeze duration when heater is knocked over
 
 const reducedMotion = () =>
   document.documentElement.classList.contains('fx-reduced') ||
@@ -113,17 +119,31 @@ class AvatarFx {
   private mode: Mode = 'pixel';
   private raf = 0;
   private fog: HTMLCanvasElement | null = null;
-  /** Frost: alpha = how much of the glass is wiped clear. */
+  /** Frost: alpha = how much of the glass is wiped clear by pointer. */
   private mask: HTMLCanvasElement | null = null;
+  /** Offscreen working copy of `mask` combined with organic refog mask. */
+  private workMask: HTMLCanvasElement | null = null;
   private introGrid = 48;
   private introMap: Float32Array | null = null;
+  private rimMap: Float32Array | null = null;
+  private thawMap: Float32Array | null = null;
+  private frostAlphaGrid: Float32Array | null = null;
   private introMask: HTMLCanvasElement | null = null;
   private introImg: ImageData | null = null;
-  /** Frost: progress (0..1) of the current fog-up; the whole wiped area fogs up together. */
+  private refogMask: HTMLCanvasElement | null = null;
+  private refogImg: ImageData | null = null;
+  /** Frost: progress (0..1) of the current organic fog-up. */
   private refog = 0;
   private last: { x: number; y: number } | null = null;
   private lastWipe = 0;
   private introDone = true;
+  private heaterOn = false;
+  private heaterBusy = false;
+  private heaterBtn: HTMLButtonElement | null = null;
+  private heaterEmote: HTMLElement | null = null;
+  private heaterEmoteTimer = 0;
+  private heaterRattleTimer = 0;
+  private currentTheme: string;
   private resizeObs: ResizeObserver;
   private readonly locked: boolean;
   private themeObs: MutationObserver;
@@ -135,9 +155,24 @@ class AvatarFx {
   ) {
     this.ctx = canvas.getContext('2d')!;
     this.locked = box.dataset.avatarFx === 'locked';
+    this.currentTheme = document.documentElement.getAttribute('data-theme') || 'hermes-dark';
+
+    const frame = box.closest('.avatar-frame-wrap');
+    this.heaterBtn = frame?.querySelector<HTMLButtonElement>('[data-avatar-heater]') ?? null;
+    this.heaterEmote = this.heaterBtn?.querySelector<HTMLElement>('[data-heater-emote]') ?? null;
+    this.heaterOn = this.heaterBtn?.dataset.state === 'on';
+
     this.resizeObs = new ResizeObserver(() => this.render(false));
     this.resizeObs.observe(box);
-    this.themeObs = new MutationObserver(() => this.render(true));
+    this.themeObs = new MutationObserver(() => {
+      const nextTheme = document.documentElement.getAttribute('data-theme') || 'hermes-dark';
+      if (nextTheme === this.currentTheme) return;
+      this.currentTheme = nextTheme;
+      if (nextTheme !== 'seasonal-winter') {
+        this.setHeaterUiState(false);
+      }
+      this.render(true);
+    });
     this.themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     if (!this.locked) {
@@ -147,12 +182,17 @@ class AvatarFx {
       box.addEventListener('pointercancel', this.onRelease);
       box.addEventListener('pointerleave', this.onRelease);
       box.addEventListener('contextmenu', this.onContextMenu);
+      this.heaterBtn?.addEventListener('click', this.onHeaterClick);
+      document.addEventListener('kfolio:winter-shake', this.onWinterShake);
     }
     this.render(true);
   }
 
   destroy() {
     cancelAnimationFrame(this.raf);
+    window.clearTimeout(this.heaterEmoteTimer);
+    window.clearTimeout(this.heaterRattleTimer);
+    document.documentElement.classList.remove('dog-heater-busy');
     this.resizeObs.disconnect();
     this.themeObs.disconnect();
     this.box.removeEventListener('pointermove', this.onMove);
@@ -161,6 +201,8 @@ class AvatarFx {
     this.box.removeEventListener('pointercancel', this.onRelease);
     this.box.removeEventListener('pointerleave', this.onRelease);
     this.box.removeEventListener('contextmenu', this.onContextMenu);
+    this.heaterBtn?.removeEventListener('click', this.onHeaterClick);
+    document.removeEventListener('kfolio:winter-shake', this.onWinterShake);
   }
 
   private get pitch() {
@@ -175,6 +217,31 @@ class AvatarFx {
     this.canvas.width = this.w * this.dpr;
     this.canvas.height = this.h * this.dpr;
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  }
+
+  private setHeaterUiState(on: boolean) {
+    this.heaterOn = on;
+    if (!this.heaterBtn) return;
+    this.heaterBtn.dataset.state = on ? 'on' : 'off';
+    this.heaterBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const label = on ? this.heaterBtn.dataset.labelOn : this.heaterBtn.dataset.labelOff;
+    if (label) {
+      this.heaterBtn.title = label;
+      this.heaterBtn.dataset.tooltip = label;
+      this.heaterBtn.setAttribute('aria-label', label);
+    }
+  }
+
+  private showHeaterEmote(on: boolean) {
+    if (!this.heaterBtn || !this.heaterEmote) return;
+    const text = on ? this.heaterBtn.dataset.emoteOn : this.heaterBtn.dataset.emoteOff;
+    if (!text) return;
+    window.clearTimeout(this.heaterEmoteTimer);
+    this.heaterEmote.textContent = text;
+    this.heaterBtn.classList.add('show-emote');
+    this.heaterEmoteTimer = window.setTimeout(() => {
+      this.heaterBtn?.classList.remove('show-emote');
+    }, 1400);
   }
 
   render(intro: boolean) {
@@ -194,10 +261,21 @@ class AvatarFx {
       this.mask = document.createElement('canvas');
       this.mask.width = this.canvas.width;
       this.mask.height = this.canvas.height;
+      this.workMask = document.createElement('canvas');
+      this.workMask.width = this.canvas.width;
+      this.workMask.height = this.canvas.height;
       this.refog = 0;
+      this.ensureFrostMaps();
+
+      if (this.heaterOn) {
+        this.introDone = true;
+        this.writeFrostGrid((i) => this.rimMap![i]);
+        this.compositeLayers(this.introMask, null);
+        return;
+      }
+
       if (intro && !reducedMotion()) {
         this.introDone = false;
-        this.introMap = this.buildFrostMap();
         const start = performance.now();
         const stepFrost = (now: number) => {
           const t = Math.min(1, (now - start) / FROST_INTRO_MS);
@@ -206,18 +284,17 @@ class AvatarFx {
             this.raf = requestAnimationFrame(stepFrost);
           } else {
             this.introDone = true;
-            this.ctx.globalCompositeOperation = 'source-over';
-            this.ctx.clearRect(0, 0, this.w, this.h);
-            if (this.fog) this.ctx.drawImage(this.fog, 0, 0, this.w, this.h);
+            this.writeFrostGrid(() => 1);
+            this.compositeLayers(null, null);
           }
         };
         this.raf = requestAnimationFrame(stepFrost);
         return;
       }
+
       this.introDone = true;
-      this.ctx.globalCompositeOperation = 'source-over';
-      this.ctx.clearRect(0, 0, this.w, this.h);
-      this.ctx.drawImage(this.fog, 0, 0, this.w, this.h);
+      this.writeFrostGrid(() => 1);
+      this.compositeLayers(null, null);
       return;
     }
 
@@ -258,7 +335,6 @@ class AvatarFx {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const l = lum[r * cols + c];
-        // continuous tone: dim cells fade into the background, bright ones glow
         if (l < 0.45) {
           ctx.fillStyle = dim;
           ctx.globalAlpha = 0.1 + l * 1.6;
@@ -305,7 +381,6 @@ class AvatarFx {
         ctx.fill();
       }
     }
-    // a touch of the accent colour, like a two-ink print
     ctx.globalCompositeOperation = 'screen';
     ctx.fillStyle = cssVar('--accent-gold');
     ctx.globalAlpha = 0.25;
@@ -335,14 +410,12 @@ class AvatarFx {
     ctx.fillStyle = haze;
     ctx.fillRect(0, 0, this.w, this.h);
 
-    // frost grain
     let seed = 7;
     const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
     for (let i = 0; i < (this.w * this.h) / 60; i++) {
       ctx.fillRect(rand() * this.w, rand() * this.h, 1, 1);
     }
-    // condensation droplets
     for (let i = 0; i < (this.w * this.h) / 2200; i++) {
       const x = rand() * this.w;
       const y = rand() * this.h;
@@ -359,64 +432,285 @@ class AvatarFx {
     return c;
   }
 
-  /** Build a 2D organic threshold map so frost clouds mist up the glass without harsh geometric rings. */
-  private buildFrostMap(): Float32Array {
+  /** Build organic threshold, permanent heated-rim, and heater-thaw maps. */
+  private ensureFrostMaps() {
     const size = this.introGrid;
-    const map = new Float32Array(size * size);
-    const mask = document.createElement('canvas');
-    mask.width = size;
-    mask.height = size;
-    const mctx = mask.getContext('2d')!;
-    this.introMask = mask;
-    this.introImg = mctx.createImageData(size, size);
+    const total = size * size;
+
+    if (!this.introMask || !this.introImg) {
+      const mask = document.createElement('canvas');
+      mask.width = size;
+      mask.height = size;
+      const mctx = mask.getContext('2d')!;
+      this.introMask = mask;
+      this.introImg = mctx.createImageData(size, size);
+    }
+
+    if (!this.refogMask || !this.refogImg) {
+      const rmask = document.createElement('canvas');
+      rmask.width = size;
+      rmask.height = size;
+      const rctx = rmask.getContext('2d')!;
+      this.refogMask = rmask;
+      this.refogImg = rctx.createImageData(size, size);
+    }
+
+    if (!this.frostAlphaGrid) {
+      this.frostAlphaGrid = new Float32Array(total);
+    }
+
+    if (this.introMap && this.rimMap && this.thawMap) return;
+
+    const introMap = new Float32Array(total);
+    const rimMap = new Float32Array(total);
+    const thawMap = new Float32Array(total);
 
     for (let y = 0; y < size; y++) {
       const ny = (y / (size - 1)) * 2 - 1;
       for (let x = 0; x < size; x++) {
         const nx = (x / (size - 1)) * 2 - 1;
-        // Cold frame/corner chill bias + organic condensation patches
-        const edgeChill = 1 - Math.min(1, 0.55 * Math.hypot(nx, ny) + 0.45 * Math.max(Math.abs(nx), Math.abs(ny)));
+        const idx = y * size + x;
         const cloud = fbm((x / size) * 4.2 + 3.1, (y / size) * 4.2 + 7.4);
-        const threshold = 0.62 * cloud + 0.38 * edgeChill;
-        map[y * size + x] = Math.min(0.96, Math.max(0.04, threshold));
+
+        // Edge chill bias: corners/frame freeze first, center freezes last
+        const edgeDist = 0.55 * Math.hypot(nx, ny) + 0.45 * Math.max(Math.abs(nx), Math.abs(ny));
+        const edgeChill = 1 - Math.min(1, edgeDist);
+        introMap[idx] = Math.min(0.96, Math.max(0.04, 0.62 * cloud + 0.38 * edgeChill));
+
+        // Soft permanent icy rim when heater is ON: crystal-clear center, misty border
+        const rimFactor = Math.max(0, Math.min(1, (Math.max(Math.abs(nx), Math.abs(ny)) - 0.58) / 0.42));
+        const rimNoise = 0.72 + 0.28 * cloud;
+        rimMap[idx] = Math.min(0.88, smooth(rimFactor) * rimNoise * 0.88);
+
+        // Heater thaw spreads organically from bottom-right (+1, +1) across the glass
+        const distFromHeater = Math.hypot(nx - 0.92, ny - 0.92) / 2.75;
+        thawMap[idx] = Math.min(0.96, Math.max(0.04, 0.7 * distFromHeater + 0.3 * cloud));
       }
     }
-    return map;
+
+    this.introMap = introMap;
+    this.rimMap = rimMap;
+    this.thawMap = thawMap;
   }
 
-  /** Organic gradual frost-up across the glass pane as `p` goes 0..1. */
-  private drawFrostIntro(p: number) {
-    if (!this.fog || !this.introMap || !this.introMask || !this.introImg) return;
+  /** Write a 0..1 frost opacity grid into `this.introMask` and remember `this.frostAlphaGrid`. */
+  private writeFrostGrid(alphaFn: (i: number) => number) {
+    if (!this.introMask || !this.introImg || !this.frostAlphaGrid) return;
     const data = this.introImg.data;
-    const band = 0.44;
-    const baseHaze = smooth(p) * 0.28;
+    for (let i = 0; i < this.frostAlphaGrid.length; i++) {
+      const a = Math.min(1, Math.max(0, alphaFn(i)));
+      this.frostAlphaGrid[i] = a;
+      const idx = i * 4;
+      data[idx] = 255;
+      data[idx + 1] = 255;
+      data[idx + 2] = 255;
+      data[idx + 3] = Math.round(a * 255);
+    }
+    this.introMask.getContext('2d')!.putImageData(this.introImg, 0, 0);
+  }
 
+  /** Write organic refog growth (0..1) into `this.refogMask` using `this.introMap`. */
+  private writeRefogMask(p: number) {
+    if (!this.introMap || !this.refogMask || !this.refogImg) return;
+    const data = this.refogImg.data;
+    const band = 0.42;
+    const baseHaze = smooth(p) * 0.22;
     for (let i = 0; i < this.introMap.length; i++) {
       const h = this.introMap[i];
       const local = Math.min(1, Math.max(0, (p * (1 + band) - h) / band));
-      const patch = smooth(local);
-      const alpha = Math.min(1, baseHaze + (1 - baseHaze) * patch);
+      const alpha = Math.min(1, baseHaze + (1 - baseHaze) * smooth(local));
       const idx = i * 4;
       data[idx] = 255;
       data[idx + 1] = 255;
       data[idx + 2] = 255;
       data[idx + 3] = Math.round(alpha * 255);
     }
+    this.refogMask.getContext('2d')!.putImageData(this.refogImg, 0, 0);
+  }
 
-    const mctx = this.introMask.getContext('2d')!;
-    mctx.putImageData(this.introImg, 0, 0);
-
+  /** Composite `this.fog`, optional frost-density mask (`destination-in`), and optional wipe-clear mask (`destination-out`). */
+  private compositeLayers(frostMask: HTMLCanvasElement | null, wipeMask: HTMLCanvasElement | null) {
+    if (!this.fog) return;
     const ctx = this.ctx;
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, this.w, this.h);
     ctx.drawImage(this.fog, 0, 0, this.w, this.h);
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(this.introMask, 0, 0, this.w, this.h);
+    if (frostMask) {
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(frostMask, 0, 0, this.w, this.h);
+    }
+    if (wipeMask) {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.drawImage(wipeMask, 0, 0, this.w, this.h);
+    }
     ctx.globalCompositeOperation = 'source-over';
   }
+
+  /** Organic gradual frost-up across the glass pane as `p` goes 0..1. */
+  private drawFrostIntro(p: number) {
+    if (!this.introMap) return;
+    const band = 0.44;
+    const baseHaze = smooth(p) * 0.28;
+    this.writeFrostGrid((i) => {
+      const h = this.introMap![i];
+      const local = Math.min(1, Math.max(0, (p * (1 + band) - h) / band));
+      return Math.min(1, baseHaze + (1 - baseHaze) * smooth(local));
+    });
+    this.compositeLayers(this.introMask, null);
+  }
+
+  /** Toggle heater defrost / refreeze with organic melt from the heater corner. */
+  setHeater(on: boolean) {
+    if (this.mode !== 'frost' || !this.fog || !this.mask) {
+      this.setHeaterUiState(on);
+      return;
+    }
+
+    cancelAnimationFrame(this.raf);
+    this.ensureFrostMaps();
+    this.setHeaterUiState(on);
+
+    // Bake any partial refog into `this.mask` before starting transition
+    if (this.refog > 0 && this.refogMask) {
+      const m = this.mask.getContext('2d')!;
+      m.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      m.globalCompositeOperation = 'destination-out';
+      m.imageSmoothingEnabled = true;
+      m.imageSmoothingQuality = 'high';
+      m.drawImage(this.refogMask, 0, 0, this.w, this.h);
+      m.globalCompositeOperation = 'source-over';
+      this.refog = 0;
+    }
+
+    if (on) {
+      if (reducedMotion()) {
+        this.introDone = true;
+        this.mask.getContext('2d')!.clearRect(0, 0, this.mask.width, this.mask.height);
+        this.writeFrostGrid((i) => this.rimMap![i]);
+        this.compositeLayers(this.introMask, null);
+        return;
+      }
+
+      const startAlpha = Float32Array.from(this.frostAlphaGrid!);
+      const start = performance.now();
+      const band = 0.38;
+      const stepThaw = (now: number) => {
+        const t = Math.min(1, (now - start) / THAW_MS);
+        const p = smooth(t);
+        this.writeFrostGrid((i) => {
+          const local = Math.min(1, Math.max(0, (p * (1 + band) - this.thawMap![i]) / band));
+          const melt = smooth(local);
+          return startAlpha[i] + (this.rimMap![i] - startAlpha[i]) * melt;
+        });
+        this.compositeLayers(this.introMask, this.mask);
+        if (t < 1) {
+          this.raf = requestAnimationFrame(stepThaw);
+        } else {
+          this.introDone = true;
+          this.mask?.getContext('2d')!.clearRect(0, 0, this.mask.width, this.mask.height);
+          this.writeFrostGrid((i) => this.rimMap![i]);
+          this.compositeLayers(this.introMask, null);
+        }
+      };
+      this.raf = requestAnimationFrame(stepThaw);
+      return;
+    }
+
+    // Heater turned OFF: refreeze organically back to full frost
+    this.mask.getContext('2d')!.clearRect(0, 0, this.mask.width, this.mask.height);
+    if (reducedMotion()) {
+      this.introDone = true;
+      this.writeFrostGrid(() => 1);
+      this.compositeLayers(null, null);
+      return;
+    }
+
+    const startAlpha = Float32Array.from(this.frostAlphaGrid!);
+    const start = performance.now();
+    const band = 0.44;
+    const stepFreeze = (now: number) => {
+      const t = Math.min(1, (now - start) / REFREEZE_MS);
+      const p = smooth(t);
+      this.writeFrostGrid((i) => {
+        const local = Math.min(1, Math.max(0, (p * (1 + band) - this.introMap![i]) / band));
+        const grow = smooth(local);
+        return startAlpha[i] + (1 - startAlpha[i]) * grow;
+      });
+      this.compositeLayers(this.introMask, null);
+      if (t < 1) {
+        this.raf = requestAnimationFrame(stepFreeze);
+      } else {
+        this.introDone = true;
+        this.writeFrostGrid(() => 1);
+        this.compositeLayers(null, null);
+      }
+    };
+    this.raf = requestAnimationFrame(stepFreeze);
+  }
+
+  private onHeaterClick = () => {
+    if (this.heaterBusy || this.mode !== 'frost' || !this.heaterBtn) return;
+    const nextOn = this.heaterBtn.dataset.state !== 'on';
+    const dogOn = document.documentElement.classList.contains('fx-dog-on');
+    const cornerSprite = document.querySelector<HTMLElement>('[data-dog-sprite]');
+    const cornerRect = cornerSprite?.getBoundingClientRect();
+    const heaterRect = this.heaterBtn.getBoundingClientRect();
+    const cornerSvg = cornerSprite?.querySelector<SVGElement>('svg') ?? null;
+
+    if (dogOn && !reducedMotion() && cornerRect && cornerRect.width > 0 && heaterRect.width > 0 && cornerSvg) {
+      this.heaterBusy = true;
+      document.documentElement.classList.add('dog-heater-busy');
+      const outfit = getWinterOutfit();
+      const targetRect = new DOMRect(
+        heaterRect.left - 8,
+        heaterRect.top - 10,
+        cornerRect.width,
+        cornerRect.height,
+      );
+
+      animateDogLeap(cornerRect, targetRect, outfit, cornerSvg, () => {
+        this.setHeater(nextOn);
+        this.showHeaterEmote(nextOn);
+        window.setTimeout(() => {
+          const returnRect = cornerSprite?.getBoundingClientRect() ?? cornerRect;
+          animateDogLeap(targetRect, returnRect, outfit, cornerSvg, () => {
+            document.documentElement.classList.remove('dog-heater-busy');
+            this.heaterBusy = false;
+          });
+        }, 200);
+      });
+      return;
+    }
+
+    this.setHeater(nextOn);
+    this.showHeaterEmote(nextOn);
+  };
+
+  private onWinterShake = () => {
+    if (this.mode !== 'frost' || this.heaterBusy) return;
+    if (this.heaterBtn && !reducedMotion()) {
+      this.heaterBtn.classList.remove('is-rattling');
+      void this.heaterBtn.offsetWidth;
+      this.heaterBtn.classList.add('is-rattling');
+      window.clearTimeout(this.heaterRattleTimer);
+      this.heaterRattleTimer = window.setTimeout(() => {
+        this.heaterBtn?.classList.remove('is-rattling');
+      }, 360);
+    }
+
+    if (this.heaterOn) {
+      if (Math.random() < 0.65) {
+        this.setHeater(false);
+        this.showHeaterEmote(false);
+      }
+    } else if (Math.random() < 0.35) {
+      this.setHeater(true);
+      this.showHeaterEmote(true);
+    }
+  };
 
   private onMove = (e: PointerEvent) => {
     if (this.mode !== 'frost' || !this.mask) return;
@@ -430,7 +724,7 @@ class AvatarFx {
       cancelAnimationFrame(this.raf);
       this.introDone = true;
       // Preserve still-unfrosted glass in `this.mask` so wiping mid-intro never snaps to 100% frost.
-      if (this.introMask) {
+      if (this.introMask && !this.heaterOn) {
         m.globalCompositeOperation = 'source-over';
         m.globalAlpha = 1;
         m.fillStyle = '#000';
@@ -440,17 +734,16 @@ class AvatarFx {
         m.imageSmoothingQuality = 'high';
         m.drawImage(this.introMask, 0, 0, this.w, this.h);
         m.globalCompositeOperation = 'source-over';
+        this.writeFrostGrid(() => 1);
       }
     }
 
-    // A fog-up was in progress: bake its current state into the mask, so the
-    // old and the new wipes share one level and fog up together again.
-    if (this.refog > 0) {
+    // Bake current organic refog mask into `this.mask` so old and new wipes refog together.
+    if (this.refog > 0 && this.refogMask) {
       m.globalCompositeOperation = 'destination-out';
-      m.globalAlpha = smooth(this.refog);
-      m.fillStyle = '#000';
-      m.fillRect(0, 0, this.w, this.h);
-      m.globalAlpha = 1;
+      m.imageSmoothingEnabled = true;
+      m.imageSmoothingQuality = 'high';
+      m.drawImage(this.refogMask, 0, 0, this.w, this.h);
       this.refog = 0;
     }
 
@@ -460,7 +753,6 @@ class AvatarFx {
     for (let i = 1; i <= steps; i++) {
       const x = from.x + ((p.x - from.x) * i) / steps;
       const y = from.y + ((p.y - from.y) * i) / steps;
-      // firm brush: fully clear core, short soft rim (few in-between tones)
       const g = m.createRadialGradient(x, y, 0, x, y, BRUSH);
       g.addColorStop(0, 'rgba(0,0,0,1)');
       g.addColorStop(0.72, 'rgba(0,0,0,1)');
@@ -474,19 +766,28 @@ class AvatarFx {
     this.scheduleRefog();
   };
 
-  /** Frost frame = fog minus the wiped mask, faded by the shared fog-up progress. */
+  /** Frost frame = fog (trimmed by rim when heated) minus the wiped mask. */
   private composite() {
     if (!this.fog || !this.mask) return;
-    const ctx = this.ctx;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
-    ctx.clearRect(0, 0, this.w, this.h);
-    ctx.drawImage(this.fog, 0, 0, this.w, this.h);
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.globalAlpha = 1 - smooth(this.refog);
-    ctx.drawImage(this.mask, 0, 0, this.w, this.h);
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
+    const frostLayer = this.heaterOn ? this.introMask : null;
+
+    if (this.refog > 0 && this.workMask && this.refogMask) {
+      const wctx = this.workMask.getContext('2d')!;
+      wctx.setTransform(1, 0, 0, 1, 0, 0);
+      wctx.globalCompositeOperation = 'source-over';
+      wctx.globalAlpha = 1;
+      wctx.clearRect(0, 0, this.workMask.width, this.workMask.height);
+      wctx.drawImage(this.mask, 0, 0);
+      wctx.globalCompositeOperation = 'destination-out';
+      wctx.imageSmoothingEnabled = true;
+      wctx.imageSmoothingQuality = 'high';
+      wctx.drawImage(this.refogMask, 0, 0, this.workMask.width, this.workMask.height);
+      wctx.globalCompositeOperation = 'source-over';
+      this.compositeLayers(frostLayer, this.workMask);
+      return;
+    }
+
+    this.compositeLayers(frostLayer, this.mask);
   }
 
   private onDown = (e: PointerEvent) => {
@@ -510,30 +811,36 @@ class AvatarFx {
     }
   };
 
-  /** After the pointer stops, the glass slowly fogs up again. */
+  /** After the pointer stops, organic frost clouds regrow across the wiped glass. */
   private scheduleRefog() {
     cancelAnimationFrame(this.raf);
+    if (this.heaterOn) return;
     const tick = (now: number) => {
-      if (this.mode !== 'frost' || !this.mask) return;
-      const idle = now - this.lastWipe - REFOG_DELAY_MS;
+      if (this.mode !== 'frost' || !this.mask || this.heaterOn) return;
+      const delay = reducedMotion() ? REFOG_REDUCED_DELAY_MS : REFOG_DELAY_MS;
+      const idle = now - this.lastWipe - delay;
       if (idle < 0) {
         this.raf = requestAnimationFrame(tick);
         return;
       }
-      this.refog = reducedMotion() ? 1 : Math.min(1, idle / REFOG_MS);
+      if (reducedMotion()) {
+        this.mask.getContext('2d')!.clearRect(0, 0, this.mask.width, this.mask.height);
+        this.refog = 0;
+        this.composite();
+        return;
+      }
+      this.refog = Math.min(1, idle / REFOG_MS);
+      this.writeRefogMask(smooth(this.refog));
       this.composite();
       if (this.refog < 1) {
         this.raf = requestAnimationFrame(tick);
         return;
       }
-      // fully fogged again: start the next wipe from a clean mask
       this.mask.getContext('2d')!.clearRect(0, 0, this.mask.width, this.mask.height);
       this.refog = 0;
     };
     this.raf = requestAnimationFrame(tick);
   }
-
-
 }
 
 let active: AvatarFx[] = [];
@@ -550,15 +857,13 @@ async function attach(box: HTMLElement) {
   const img = box.querySelector<HTMLImageElement>('img');
   const canvas = box.querySelector<HTMLCanvasElement>('canvas');
   if (!img || !canvas) return;
-  // With srcset, img.naturalWidth is density-corrected while drawImage uses real
-  // bitmap pixels; a plain Image of the chosen source keeps both in sync.
   const source = new Image();
   try {
     if (!img.complete) await img.decode();
     source.src = img.currentSrc || img.src;
     await source.decode();
   } catch {
-    return; // image failed: leave the plain photo
+    return;
   }
   if (box.isConnected) active.push(new AvatarFx(box, source, canvas));
 }
@@ -571,8 +876,6 @@ function init() {
     boxes.forEach((box) => void attach(box));
     return;
   }
-  // Start each effect (and its intro animation) only once the photo is on screen,
-  // e.g. on phones the avatar can sit below the fold.
   const io = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {

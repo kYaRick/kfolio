@@ -5,9 +5,10 @@ import Icon from './Icon.astro';
 
 interface Props {
   lang: Lang;
+  experience?: Array<{ company: string; role: string; start: string; end?: string }>;
 }
 
-const { lang } = Astro.props;
+const { lang, experience = [] } = Astro.props;
 const t = useT(lang);
 ---
 
@@ -240,7 +241,32 @@ const t = useT(lang);
             <input type="checkbox" id="wiz-socials" />
             <span>{t('wizard.optSocials')}</span>
           </label>
+          <label class="checkbox-item">
+            <input type="checkbox" id="wiz-one-page" />
+            <span>{t('wizard.optOnePage')}</span>
+          </label>
         </div>
+
+        {experience.length > 0 && (
+          <div class="wizard-jobs-picker">
+            <div class="wizard-jobs-header">
+              <span class="wizard-jobs-title">{t('wizard.jobsHeading')}</span>
+              <div class="wizard-jobs-quick">
+                <button type="button" class="wizard-quick-btn" data-wiz-jobs-preset="all">{t('wizard.jobsAll')}</button>
+                <button type="button" class="wizard-quick-btn" data-wiz-jobs-preset="2">{t('wizard.jobsLast2')}</button>
+                <button type="button" class="wizard-quick-btn" data-wiz-jobs-preset="3">{t('wizard.jobsLast3')}</button>
+              </div>
+            </div>
+            <div class="wizard-jobs-list">
+              {experience.map((job, idx) => (
+                <label class="checkbox-item wizard-job-check">
+                  <input type="checkbox" data-wiz-job={idx} checked />
+                  <span>{job.role} @ {job.company}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <!-- Actions -->
@@ -519,6 +545,74 @@ const t = useT(lang);
     border: 1px solid var(--border-subtle);
     border-radius: 6px;
     padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .wizard-advanced-panel[hidden] {
+    display: none;
+  }
+
+  .wizard-jobs-picker {
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .wizard-jobs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .wizard-jobs-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-gold);
+  }
+
+  .wizard-jobs-quick {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .wizard-quick-btn {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .wizard-quick-btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+    background: var(--tag-bg);
+  }
+
+  .wizard-jobs-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+    max-height: 120px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .wizard-job-check span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .wizard-checks-grid {

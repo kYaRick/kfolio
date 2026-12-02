@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import { getCv } from '@/lib/cv';
+import { useT } from '@/i18n/ui';
 import TerminalLayout from '@/layouts/TerminalLayout.astro';
 import IdentityCard from '@/components/IdentityCard.astro';
 import ContactsCard from '@/components/ContactsCard.astro';
@@ -8,6 +10,7 @@ import ExperienceTimeline from '@/components/ExperienceTimeline.astro';
 import AspirationsCard from '@/components/AspirationsCard.astro';
 import HumorBioCard from '@/components/HumorBioCard.astro';
 import EducationLanguagesCard from '@/components/EducationLanguagesCard.astro';
+import Icon from '@/components/Icon.astro';
 import { langStaticPaths, type Lang } from '@/lib/site';
 
 export const getStaticPaths = langStaticPaths;
@@ -15,6 +18,8 @@ export const getStaticPaths = langStaticPaths;
 const { lang } = Astro.params as { lang: Lang };
 
 const cv = await getCv(lang);
+const t = useT(lang);
+const generatedDate = new Date().toISOString().slice(0, 10);
 ---
 
 <TerminalLayout
@@ -23,6 +28,64 @@ const cv = await getCv(lang);
   lang={lang}
   currentPage="cv"
 >
+  <!-- Print-only executive header with continuous bottom rule -->
+  <header class="print-cv-header">
+    <div class="print-header-left">
+      <div class="print-photo-wrap">
+        <Image src={cv.avatar} alt={cv.name} class="print-avatar-img" width={200} height={200} format="webp" quality={85} loading="eager" />
+      </div>
+      <div class="print-identity-text">
+        <h1>{cv.name}</h1>
+        <h2>{cv.title}</h2>
+        <div class="print-location">
+          <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>{cv.contacts.location}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="print-header-contacts">
+      <a href={`mailto:${cv.contacts.email}`} class="print-contact-item">
+        <Icon name="mail" size={10} />
+        <span>{cv.contacts.email}</span>
+      </a>
+      <a href={`https://${cv.contacts.github}`} class="print-contact-item">
+        <Icon name="github" size={10} />
+        <span>github.com/kYaRick</span>
+      </a>
+      <a href={`https://${cv.contacts.linkedin}`} class="print-contact-item">
+        <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+          <rect width="4" height="12" x="2" y="9" />
+          <circle cx="4" cy="4" r="2" />
+        </svg>
+        <span>linkedin.com/in/kyarick</span>
+      </a>
+      <a href={`https://${cv.contacts.telegram}`} class="print-contact-item">
+        <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" />
+        </svg>
+        <span>{cv.contacts.telegram}</span>
+      </a>
+      {cv.contacts.bluesky && (
+        <a href={`https://${cv.contacts.bluesky}`} class="print-contact-item print-social-extra">
+          <Icon name="globe" size={10} />
+          <span>@kyarick.bsky.social</span>
+        </a>
+      )}
+      {cv.contacts.instagram && (
+        <a href={`https://${cv.contacts.instagram}`} class="print-contact-item print-social-extra">
+          <Icon name="user" size={10} />
+          <span>@kYaRick</span>
+        </a>
+      )}
+    </div>
+  </header>
+
   <div class="bento-grid">
     <!-- Left Column: Identity, Contacts, Education, Humor -->
     <aside class="col-sidebar">
@@ -74,4 +137,21 @@ const cv = await getCv(lang);
       />
     </section>
   </div>
+
+  <!-- Print-only professional colophon -->
+  <footer class="print-colophon">
+    <span class="print-colophon-source">
+      <Icon name="globe" size={10} />
+      <span>{t('print.generatedFrom')} kyarick.github.io/kfolio</span>
+    </span>
+    <span class="print-colophon-date">
+      <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+        <line x1="16" x2="16" y1="2" y2="6" />
+        <line x1="8" x2="8" y1="2" y2="6" />
+        <line x1="3" x2="21" y1="10" y2="10" />
+      </svg>
+      <span id="print-generated-date">{generatedDate}</span>
+    </span>
+  </footer>
 </TerminalLayout>

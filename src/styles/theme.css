@@ -48,11 +48,11 @@
 
 :root[data-theme="seasonal-winter"] {
   --bg-base: #061526;
-  --bg-panel: #0a2139;
-  --bg-header: #0f2d4d;
-  --bg-subtle: rgba(56, 189, 248, 0.05);
-  --border-color: #38bdf8;
-  --border-subtle: #0284c7;
+  --bg-panel: rgba(10, 33, 57, 0.86);
+  --bg-header: rgba(15, 45, 77, 0.92);
+  --bg-subtle: rgba(56, 189, 248, 0.06);
+  --border-color: rgba(56, 189, 248, 0.42);
+  --border-subtle: rgba(56, 189, 248, 0.2);
   --border-hover: #7dd3fc;
   --accent-gold: #38bdf8;
   --accent-amber: #7dd3fc;
@@ -65,7 +65,7 @@
   --ua-blue: #38bdf8;
   --tag-bg: rgba(56, 189, 248, 0.12);
   --tag-border: rgba(56, 189, 248, 0.35);
-  --shadow-panel: 0 8px 32px rgba(2, 132, 199, 0.25);
+  --shadow-panel: 0 8px 28px rgba(2, 16, 36, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.08);
 }
 
 :root[data-theme="fluent-dark"] {

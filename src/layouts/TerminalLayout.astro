@@ -15,6 +15,7 @@ import PixelDog from '@/components/PixelDog.astro';
 import PrintWizardModal from '@/components/PrintWizardModal.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import WinterGarland from '@/components/WinterGarland.astro';
+import WinterStocking from '@/components/WinterStocking.astro';
 import Icon from '@/components/Icon.astro';
 
 interface Props {
@@ -101,13 +102,15 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
         window.__updateFavicon(savedTheme);
 
         // Effect switches (Settings > Effects). Keys match SettingsModal's `effects`.
-        const FX_DEFAULTS = { bg: true, interact: true, avatar: true, reduced: false, dog: true };
+        const FX_DEFAULTS = { bg: true, interact: true, avatar: true, reduced: false, dog: true, winterDecor: true, winterStocking: true };
         const FX_STORAGE = {
           bg: 'kfolio_bg_fx',
           interact: 'kfolio_bg_interact',
           avatar: 'kfolio_avatar_fx',
           reduced: 'kfolio_reduce_motion',
           dog: 'kfolio_dog_fx',
+          winterDecor: 'kfolio_winter_decor',
+          winterStocking: 'kfolio_winter_stocking',
         };
         window.__fxGet = function (key) {
           const v = localStorage.getItem(FX_STORAGE[key]);
@@ -122,6 +125,8 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
           root.classList.toggle('fx-no-avatar', !window.__fxGet('avatar'));
           root.classList.toggle('fx-reduced', window.__fxGet('reduced'));
           root.classList.toggle('fx-dog-on', window.__fxGet('dog'));
+          root.classList.toggle('fx-no-winter-decor', !window.__fxGet('winterDecor'));
+          root.classList.toggle('fx-no-stocking', !window.__fxGet('winterStocking'));
         };
 
         const paramDog = params.get('dog');
@@ -228,6 +233,7 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
         </div>
       </footer>
     </div>
+    <div class="winter-snow-mountains" data-winter-mountains aria-hidden="true"></div>
 
     <!-- Floating Back to Top Button with Live Reading Progress -->
     <button
@@ -241,12 +247,13 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
       <span class="btt-percent" id="btt-percent-label" aria-hidden="true">0%</span>
     </button>
 
-    <!-- Modals -->
+    <!-- Modals & Global Widgets -->
+    <WinterStocking lang={lang} />
     <EdgePanel lang={lang} currentPage={currentPage} />
     <PixelDog lang={lang} />
     <AboutModal lang={lang} />
     <SettingsModal lang={lang} currentPage={currentPage} />
-    <PrintWizardModal lang={lang} />
+    <PrintWizardModal lang={lang} experience={cv.experience} />
     <CommandPalette lang={lang} currentPage={currentPage} email={cv.contacts.email} />
     <div id="kfolio-toast" class="kfolio-toast" role="status" aria-live="polite" transition:persist></div>
 
@@ -359,6 +366,12 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
           input.checked = window.__fxGet(input.getAttribute('data-fx-toggle'));
         });
 
+        // Sync secret winter snowfall intensity buttons
+        const snowLevel = localStorage.getItem('kfolio_snow_level') || 'normal';
+        document.querySelectorAll('[data-snow-level]').forEach((btn) => {
+          btn.classList.toggle('active', btn.getAttribute('data-snow-level') === snowLevel);
+        });
+
         // Sync Reading Mode
         const savedReadingMode = localStorage.getItem('kfolio_reading_mode') === 'full';
         document.documentElement.classList.toggle('mode-full-reading', savedReadingMode);
@@ -422,6 +435,32 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
           if (themeBtn) {
             const theme = themeBtn.getAttribute('data-theme');
             if (theme) setTheme(theme);
+            return;
+          }
+
+          // Secret Winter: Snowfall intensity
+          const snowBtn = e.target.closest('[data-snow-level]');
+          if (snowBtn) {
+            const level = snowBtn.getAttribute('data-snow-level') || 'normal';
+            localStorage.setItem('kfolio_snow_level', level);
+            document.querySelectorAll('[data-snow-level]').forEach((b) => {
+              b.classList.toggle('active', b.getAttribute('data-snow-level') === level);
+            });
+            if (typeof window.__setSnowLevel === 'function') window.__setSnowLevel(level);
+            document.dispatchEvent(new CustomEvent('kfolio:snow-level', { detail: { level } }));
+            return;
+          }
+
+          // Secret Winter: Manual shake & shuffle
+          if (e.target.closest('#btn-winter-shake')) {
+            if (typeof window.__winterShuffle === 'function') window.__winterShuffle();
+            document.dispatchEvent(new CustomEvent('kfolio:winter-shake'));
+            return;
+          }
+
+          // Secret Winter: Clear accumulated snow mountains
+          if (e.target.closest('#btn-winter-shovel')) {
+            document.dispatchEvent(new CustomEvent('kfolio:winter-shovel'));
             return;
           }
 
@@ -522,12 +561,25 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
             return;
           }
 
+          // Quick job count presets inside Print Wizard Advanced panel
+          const jobPresetBtn = e.target.closest('[data-wiz-jobs-preset]');
+          if (jobPresetBtn) {
+            const val = jobPresetBtn.getAttribute('data-wiz-jobs-preset');
+            const limit = val === 'all' ? Infinity : Number(val);
+            document.querySelectorAll('#wizard-advanced-panel input[data-wiz-job]').forEach((input) => {
+              const idx = Number(input.getAttribute('data-wiz-job'));
+              input.checked = idx < limit;
+            });
+            return;
+          }
+
           // Execute Print from Wizard
           if (e.target.closest('#btn-wizard-export-pdf')) {
             const selected = document.querySelector('input[name="wizard-preset"]:checked');
             const preset = selected ? selected.value : 'business';
             const classesToClear = [
               'print-compact',
+              'print-one-page',
               'no-print-exp',
               'no-print-stack',
               'no-print-edu',
@@ -538,11 +590,20 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
               'no-print-socials',
             ];
             document.body.classList.remove(...classesToClear);
+            document.querySelectorAll('.job-collapsible').forEach((d) => d.classList.remove('print-job-hidden'));
+
+            const applyJobLimit = (allowedSet) => {
+              document.querySelectorAll('.job-collapsible').forEach((d) => {
+                const idx = Number(d.getAttribute('data-job-index') ?? '0');
+                d.classList.toggle('print-job-hidden', !allowedSet.has(idx));
+              });
+            };
 
             if (preset === 'business') {
               document.body.classList.add('no-print-bio', 'no-print-humor', 'no-print-socials');
             } else if (preset === 'compact') {
-              document.body.classList.add('print-compact', 'no-print-asp', 'no-print-bio', 'no-print-humor', 'no-print-photo', 'no-print-socials');
+              document.body.classList.add('print-one-page', 'no-print-asp', 'no-print-bio', 'no-print-humor', 'no-print-socials');
+              applyJobLimit(new Set([0, 1]));
             } else if (preset === 'full') {
               document.body.classList.add('no-print-socials');
             } else if (preset === 'advanced') {
@@ -558,6 +619,23 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
               if (!chk('wiz-humor')) document.body.classList.add('no-print-humor');
               if (!chk('wiz-photo')) document.body.classList.add('no-print-photo');
               if (!chk('wiz-socials')) document.body.classList.add('no-print-socials');
+              if (chk('wiz-one-page')) document.body.classList.add('print-one-page');
+
+              const jobInputs = document.querySelectorAll('#wizard-advanced-panel input[data-wiz-job]');
+              if (jobInputs.length > 0) {
+                const allowed = new Set();
+                jobInputs.forEach((inp) => {
+                  if (inp.checked) allowed.add(Number(inp.getAttribute('data-wiz-job')));
+                });
+                applyJobLimit(allowed);
+              }
+            }
+
+            const dateEl = document.getElementById('print-generated-date');
+            if (dateEl) {
+              const now = new Date();
+              const pad = (n) => String(n).padStart(2, '0');
+              dateEl.textContent = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
             }
 
             window.__printFromWizard = true;
@@ -634,6 +712,13 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
             document.body.classList.add('no-print-bio', 'no-print-humor', 'no-print-socials');
           }
 
+          const dateEl = document.getElementById('print-generated-date');
+          if (dateEl) {
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            dateEl.textContent = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+          }
+
           // Expand all vacancy accordions for printing
           printDetailsState = [];
           document.querySelectorAll('.job-collapsible').forEach(d => {
@@ -662,6 +747,7 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
           window.__printFromWizard = false;
           document.body.classList.remove(
             'print-compact',
+            'print-one-page',
             'no-print-exp',
             'no-print-stack',
             'no-print-edu',
@@ -671,6 +757,7 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
             'no-print-photo',
             'no-print-socials'
           );
+          document.querySelectorAll('.job-collapsible').forEach((d) => d.classList.remove('print-job-hidden'));
 
           // Restore state unless user is in Full Reading Mode
           const isFullReading = document.documentElement.classList.contains('mode-full-reading');
@@ -817,6 +904,10 @@ const aiBrief = buildAiBrief(cv, lang, siteOrigin);
       if (typeof window.__updateScrollMetrics === 'function') {
         window.__updateScrollMetrics();
       }
+    </script>
+
+    <script>
+      import '@/scripts/winter-fx';
     </script>
   </body>
 </html>
